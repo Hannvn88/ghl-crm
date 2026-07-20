@@ -5,27 +5,7 @@
 
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
-
-// ---------- Types ----------
-// These types match those defined in the server page.
-type Stage = {
-  id: string;
-  name: string;
-  position: number;
-};
-
-type Contact = {
-  first_name: string;
-  last_name: string;
-};
-type Deal = {
-  id: string;
-  contact_id: string;
-  stage_id: string;
-  value: number;
-  created_at: string;
-  contacts: Contact;
-};
+import type { Stage, Contact, Deal } from '@/lib/types';
 
 // ---------- Props ----------
 interface PipelineBoardProps {
