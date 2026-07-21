@@ -21,3 +21,29 @@ export type Deal = {
   created_at: string;
   contacts: Contact;
 };
+
+// Workflow definition
+// Define a generic action shape. For now we support two types.
+export type WorkflowAction = {
+  type: 'add_tag' | 'move_stage';
+  value: string;
+};
+
+export type Workflow = {
+  id: string;
+  name: string;
+  trigger_type: string;
+  trigger_config: unknown; // JSONB
+  actions: WorkflowAction[];
+  is_active: boolean;
+  created_at: string;
+};
+
+// Workflow run log
+export type WorkflowRun = {
+  id: string;
+  workflow_id: string;
+  contact_id: string;
+  status: string;
+  ran_at: string;
+};
