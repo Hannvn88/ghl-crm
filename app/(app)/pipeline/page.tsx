@@ -1,4 +1,4 @@
-// app/pipeline/page.tsx
+// app/(app)/pipeline/page.tsx
 // Server component that fetches pipeline stages and deals from Supabase
 import { supabase } from '@/lib/supabase';
 import PipelineBoard from './PipelineBoard';

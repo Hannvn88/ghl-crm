@@ -1,4 +1,4 @@
-// app/pipeline/PipelineBoard.tsx
+// app/(app)/pipeline/PipelineBoard.tsx
 // Client component that renders the kanban board and handles deal moves.
 
 "use client";

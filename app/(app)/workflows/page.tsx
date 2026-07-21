@@ -1,4 +1,4 @@
-// app/workflows/page.tsx
+// app/(app)/workflows/page.tsx
 // Server component: fetches all workflows from Supabase and hands them to
 // the client component below, which renders the list and the "New
 // Workflow" form. This mirrors the pattern used in app/pipeline/page.tsx

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import Sidebar from "./components/Sidebar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,23 +27,19 @@ export default function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      {/* This is the App Router root layout: it wraps every page in the
-          app, so anything rendered here (like Sidebar) shows up on every
-          route without each page needing to import it. `children` is
-          whatever page.tsx matched the current URL.
-          The body is a row flex container: Sidebar takes its own width,
-          and <main> takes the rest -- flex items stretch to fill the
-          available height by default, so the sidebar reaches full height
-          without any extra height classes.
+      {/* This is the true App Router root layout -- the only layout that
+          renders <html>/<body>. It applies to every route in the app,
+          including the public app/intake page, so it only holds things
+          every page needs: fonts and a safe default background/text
+          color. It intentionally does NOT render the Sidebar -- that
+          lives in app/(app)/layout.tsx now, scoped to just the internal
+          CRM routes, so /intake stays a plain public page.
           bg-gray-50/text-gray-900 are set explicitly (not left to inherit
-          from globals.css) because these pages are a light-themed admin
-          UI with no dark mode support -- without this, a browser/OS dark
-          preference flips --background to near-black via the media query
-          in globals.css and swallows the dark heading text. */}
-      <body className="min-h-full flex bg-gray-50 text-gray-900">
-        <Sidebar />
-        <main className="flex-1 min-w-0">{children}</main>
-      </body>
+          from globals.css) because this app has no real dark mode
+          support -- without this, a browser/OS dark preference flips
+          --background to near-black via the media query in globals.css
+          and swallows dark heading text. */}
+      <body className="min-h-full bg-gray-50 text-gray-900">{children}</body>
     </html>
   );
 }

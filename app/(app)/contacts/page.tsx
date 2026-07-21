@@ -1,4 +1,4 @@
-// app/contacts/page.tsx
+// app/(app)/contacts/page.tsx
 // This page lists contacts from Supabase and allows adding a new contact.
 // The page is split into a server component (fetches data) and a client
 // component (handles form state). All styling uses Tailwind CSS.
@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic'; // Revalidate on each request
 import { supabase } from '@/lib/supabase';
 import { useState, useEffect } from 'react';
 import type { Workflow } from '@/lib/types';
+import { runWorkflow } from '@/lib/workflows';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -70,101 +71,12 @@ function useWorkflows() {
 }
 
 // ---------------------------------------------------------------------------
-// Run a workflow's actions against a single contact, then log the outcome.
-// ---------------------------------------------------------------------------
-// This only supports the two action types that workflows can currently be
-// built with (see app/workflows/WorkflowsBoard.tsx):
-//   - add_tag: insert a row into contact_tags
-//   - move_stage: look up a pipeline stage by name and move the contact's
-//     most recent deal into it
-// Every run — success or failure — gets logged to workflow_runs so there's
-// an audit trail of what happened.
-async function runWorkflow(contact: Contact, workflow: Workflow): Promise<'success' | 'failed'> {
-  let status: 'success' | 'failed' = 'success';
-  try {
-    const action = workflow.actions[0];
-    if (!action) throw new Error('Workflow has no actions defined');
-
-    if (action.type === 'add_tag') {
-      // contact_tags stores a tag_id foreign key, not the tag text, so
-      // first resolve the name to an id -- same lookup pattern as
-      // move_stage below, matched case-insensitively against tags.name.
-      const { data: existingTag, error: tagLookupError } = await supabase
-        .from('tags')
-        .select('id')
-        .ilike('name', action.value)
-        .maybeSingle();
-      if (tagLookupError) throw tagLookupError;
-
-      let tagId = existingTag?.id;
-
-      if (!tagId) {
-        // No tag with that name yet -- create it and use the new id.
-        const { data: newTag, error: createTagError } = await supabase
-          .from('tags')
-          .insert({ name: action.value })
-          .select('id')
-          .single();
-        if (createTagError || !newTag) {
-          throw createTagError ?? new Error('Failed to create tag');
-        }
-        tagId = newTag.id;
-      }
-
-      const { error: contactTagError } = await supabase
-        .from('contact_tags')
-        .insert({ contact_id: contact.id, tag_id: tagId });
-      if (contactTagError) throw contactTagError;
-    } else if (action.type === 'move_stage') {
-      // The target value is free text entered on the workflow form, so we
-      // match it against pipeline_stages.name to find the stage id.
-      const { data: stage, error: stageError } = await supabase
-        .from('pipeline_stages')
-        .select('id')
-        .eq('name', action.value)
-        .single();
-      if (stageError || !stage) {
-        throw new Error(`No pipeline stage named "${action.value}"`);
-      }
-
-      // A contact can have multiple deals; we move the most recently
-      // created one since there's no "primary deal" concept yet.
-      const { data: deal, error: dealError } = await supabase
-        .from('deals')
-        .select('id')
-        .eq('contact_id', contact.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-      if (dealError || !deal) {
-        throw new Error('This contact has no deal to move');
-      }
-
-      const { error: updateError } = await supabase
-        .from('deals')
-        .update({ stage_id: stage.id })
-        .eq('id', deal.id);
-      if (updateError) throw updateError;
-    }
-  } catch (err) {
-    console.error('Workflow run failed:', err);
-    status = 'failed';
-  }
-
-  // Log the run regardless of outcome.
-  const { error: logError } = await supabase.from('workflow_runs').insert({
-    workflow_id: workflow.id,
-    contact_id: contact.id,
-    status,
-  });
-  if (logError) console.error('Failed to log workflow run:', logError);
-
-  return status;
-}
-
-// ---------------------------------------------------------------------------
 // Client components
 // ---------------------------------------------------------------------------
+// runWorkflow (executing a workflow's actions against a contact, then
+// logging to workflow_runs) now lives in lib/workflows.ts, shared with the
+// automatic form_submitted trigger on the public intake page -- see
+// app/intake/page.tsx.
 // The "use client" directive tells Next.js this component runs in the
 // browser and can use React hooks.
 // eslint-disable-next-line react/display-name
@@ -269,7 +181,7 @@ function RunWorkflowModal({
     const workflow = workflows.find((w) => w.id === selectedId);
     if (!workflow) return;
     setRunning(true);
-    const status = await runWorkflow(contact, workflow);
+    const status = await runWorkflow(contact.id, workflow);
     setResult(status);
     setRunning(false);
   };

@@ -1,4 +1,4 @@
-// app/workflows/WorkflowsBoard.tsx
+// app/(app)/workflows/WorkflowsBoard.tsx
 // Client component: renders the workflow list and the "New Workflow" form.
 // This needs "use client" because it uses React state (useState) for the
 // form fields and the modal's open/closed state — Server Components can't
@@ -18,9 +18,9 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
 
   // ---------- New workflow form state ----------
   const [name, setName] = useState('');
-  const [triggerType, setTriggerType] = useState<'tag_added' | 'stage_changed'>(
-    'tag_added'
-  );
+  const [triggerType, setTriggerType] = useState<
+    'tag_added' | 'stage_changed' | 'form_submitted'
+  >('tag_added');
   const [actionType, setActionType] = useState<'add_tag' | 'move_stage'>(
     'add_tag'
   );
@@ -29,9 +29,9 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
   const [errorMsg, setErrorMsg] = useState('');
 
   // Build the single action as JSON and insert a new workflow row.
-  // trigger_config is left as an empty object for now since no real
-  // triggers exist yet — workflows only run when manually triggered from
-  // the contacts page.
+  // trigger_config is left as an empty object for now -- none of the
+  // trigger types need extra config yet, they're just matched by
+  // trigger_type (see app/intake/page.tsx for the form_submitted check).
   const handleCreate = async () => {
     setSubmitting(true);
     setErrorMsg('');
@@ -131,18 +131,24 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">Trigger Type</label>
-                {/* No real triggers fire yet -- this is stored for later use
-                    once automatic triggering is built. For now, workflows
-                    only run when "Run Workflow" is clicked on a contact. */}
+                {/* tag_added and stage_changed aren't wired to real events yet --
+                    those workflows only run when "Run Workflow" is clicked on a
+                    contact. form_submitted is the one real automatic trigger:
+                    the public intake page (app/intake/page.tsx) checks for an
+                    active workflow with this trigger_type and runs it whenever
+                    someone submits the form. */}
                 <select
                   value={triggerType}
                   onChange={(e) =>
-                    setTriggerType(e.target.value as 'tag_added' | 'stage_changed')
+                    setTriggerType(
+                      e.target.value as 'tag_added' | 'stage_changed' | 'form_submitted'
+                    )
                   }
                   className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
                 >
                   <option value="tag_added">Tag Added</option>
                   <option value="stage_changed">Stage Changed</option>
+                  <option value="form_submitted">Form Submitted</option>
                 </select>
               </div>
               <div>
