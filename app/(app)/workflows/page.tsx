@@ -7,6 +7,12 @@ import { supabase } from '@/lib/supabase';
 import WorkflowsBoard from './WorkflowsBoard';
 import type { Workflow } from '@/lib/types';
 
+// Without this, Next.js can prerender this server component's Supabase
+// fetch at build time and serve that snapshot to every request instead of
+// querying Supabase fresh -- this forces the page to render dynamically
+// (fetch on every request) so newly created workflows always show up.
+export const dynamic = 'force-dynamic';
+
 export default async function WorkflowsPage() {
   const { data: workflows, error } = await supabase
     .from('workflows')
