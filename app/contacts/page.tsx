@@ -178,61 +178,63 @@ export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
     null
   );
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-2xl font-semibold">Contacts</h1>
+    <div className="p-8 max-w-5xl mx-auto">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-semibold text-gray-900">Contacts</h1>
         <button
-          className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
+          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700"
           onClick={() => setShowForm(true)}
         >
           New Contact
         </button>
       </div>
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead>
-          <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Name
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Email
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Phone
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Date Added
-            </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              Workflows
-            </th>
-          </tr>
-        </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
-          {contacts.map((c) => (
-            <tr key={c.id}>
-              <td className="px-6 py-4 whitespace-nowrap">
-                {c.first_name} {c.last_name}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">{c.email}</td>
-              <td className="px-6 py-4 whitespace-nowrap">{c.phone}</td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                {new Date(c.created_at).toLocaleDateString()}
-              </td>
-              <td className="px-6 py-4 whitespace-nowrap">
-                <button
-                  className="px-3 py-1 text-sm bg-purple-600 text-white rounded hover:bg-purple-700 disabled:opacity-50"
-                  disabled={workflows.length === 0}
-                  title={workflows.length === 0 ? 'No active workflows to run' : undefined}
-                  onClick={() => setRunWorkflowContact(c)}
-                >
-                  Run Workflow
-                </button>
-              </td>
+      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Name
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Email
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Phone
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Date Added
+              </th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                Workflows
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {contacts.map((c) => (
+              <tr key={c.id} className="hover:bg-gray-50">
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  {c.first_name} {c.last_name}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.email}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.phone}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                  {new Date(c.created_at).toLocaleDateString()}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap">
+                  <button
+                    className="px-3 py-1.5 text-sm font-medium bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:opacity-50"
+                    disabled={workflows.length === 0}
+                    title={workflows.length === 0 ? 'No active workflows to run' : undefined}
+                    onClick={() => setRunWorkflowContact(c)}
+                  >
+                    Run Workflow
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {showForm && <AddContactForm onClose={() => setShowForm(false)} />}
       {runWorkflowContact && (
         <RunWorkflowModal
@@ -274,17 +276,17 @@ function RunWorkflowModal({
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md">
-        <h2 className="text-xl font-semibold mb-4">
+      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">
           Run Workflow on {contact.first_name} {contact.last_name}
         </h2>
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium">Workflow</label>
+            <label className="block text-sm font-medium text-gray-700">Workflow</label>
             <select
               value={selectedId}
               onChange={(e) => setSelectedId(e.target.value)}
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
             >
               {workflows.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -294,10 +296,10 @@ function RunWorkflowModal({
             </select>
           </div>
           {result === 'success' && (
-            <p className="text-green-600">Workflow ran successfully.</p>
+            <p className="text-sm text-green-600">Workflow ran successfully.</p>
           )}
           {result === 'failed' && (
-            <p className="text-red-600">
+            <p className="text-sm text-red-600">
               Workflow failed. Check the console for details.
             </p>
           )}
@@ -305,7 +307,7 @@ function RunWorkflowModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-gray-200 rounded"
+              className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200"
             >
               Close
             </button>
@@ -313,7 +315,7 @@ function RunWorkflowModal({
               type="button"
               onClick={handleRun}
               disabled={running || !selectedId}
-              className="px-4 py-2 bg-purple-600 text-white rounded disabled:opacity-50"
+              className="px-4 py-2 bg-purple-600 text-white text-sm font-medium rounded-md hover:bg-purple-700 disabled:opacity-50"
             >
               {running ? 'Running...' : 'Run'}
             </button>
@@ -355,61 +357,61 @@ function AddContactForm({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-lg p-6 w-full max-w-md">
-        <h2 className="text-xl font-semibold mb-4">Add New Contact</h2>
+      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Add New Contact</h2>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium">First Name</label>
+            <label className="block text-sm font-medium text-gray-700">First Name</label>
             <input
               type="text"
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium">Last Name</label>
+            <label className="block text-sm font-medium text-gray-700">Last Name</label>
             <input
               type="text"
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium">Email</label>
+            <label className="block text-sm font-medium text-gray-700">Email</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium">Phone</label>
+            <label className="block text-sm font-medium text-gray-700">Phone</label>
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2"
+              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
             />
           </div>
-          {errorMsg && <p className="text-red-600">{errorMsg}</p>}
+          {errorMsg && <p className="text-sm text-red-600">{errorMsg}</p>}
           <div className="flex justify-end space-x-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-gray-200 rounded"
+              className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="px-4 py-2 bg-blue-600 text-white rounded disabled:opacity-50"
+              className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50"
             >
               {submitting ? 'Saving...' : 'Save'}
             </button>
