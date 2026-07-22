@@ -96,3 +96,52 @@ export async function runWorkflow(
 
   return status;
 }
+
+// ---------------------------------------------------------------------------
+// Automatic triggers
+// ---------------------------------------------------------------------------
+// This is the shared entry point for every automatic trigger in the app --
+// "automatic" meaning a workflow fires because something happened
+// elsewhere in the system, as opposed to someone clicking "Run Workflow"
+// on the contacts page.
+//
+// The pattern is always the same: some real-world event happens (a form
+// gets submitted, an appointment gets booked, an appointment gets marked
+// a no-show), and right at the point that event happens in the code, we
+// call this function with the matching trigger_type string. It looks up
+// every *active* workflow configured with that trigger_type and runs each
+// one against the contact involved, using the same runWorkflow above --
+// so an automatic trigger and the manual "Run Workflow" button always do
+// exactly the same thing once a workflow is found.
+//
+// There's no event bus or queue here -- this is a direct function call
+// made synchronously from the action that caused the event (see
+// app/intake/page.tsx for form_submitted, and
+// app/(app)/appointments/AppointmentsBoard.tsx for appointment_booked and
+// appointment_no_show). Adding a new automatic trigger elsewhere in the
+// app means calling this with a new trigger_type at the right spot --
+// nothing else to wire up.
+export async function runTriggeredWorkflows(
+  triggerType: string,
+  contactId: string
+): Promise<void> {
+  const { data: workflows, error } = await supabase
+    .from('workflows')
+    .select('*')
+    .eq('trigger_type', triggerType)
+    .eq('is_active', true);
+
+  if (error) {
+    // A broken trigger lookup shouldn't blow up whatever real action
+    // (form submit, appointment booking, etc.) triggered this -- just log
+    // it and move on.
+    console.error(`Failed to look up "${triggerType}" workflows:`, error);
+    return;
+  }
+
+  // There's no requirement that only one workflow use a given
+  // trigger_type, so if several are active, run all of them.
+  for (const workflow of (workflows as Workflow[]) ?? []) {
+    await runWorkflow(contactId, workflow);
+  }
+}

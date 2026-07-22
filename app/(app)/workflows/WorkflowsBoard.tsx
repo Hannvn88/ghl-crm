@@ -19,7 +19,11 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
   // ---------- New workflow form state ----------
   const [name, setName] = useState('');
   const [triggerType, setTriggerType] = useState<
-    'tag_added' | 'stage_changed' | 'form_submitted'
+    | 'tag_added'
+    | 'stage_changed'
+    | 'form_submitted'
+    | 'appointment_booked'
+    | 'appointment_no_show'
   >('tag_added');
   const [actionType, setActionType] = useState<'add_tag' | 'move_stage'>(
     'add_tag'
@@ -133,15 +137,26 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                 <label className="block text-sm font-medium text-gray-700">Trigger Type</label>
                 {/* tag_added and stage_changed aren't wired to real events yet --
                     those workflows only run when "Run Workflow" is clicked on a
-                    contact. form_submitted is the one real automatic trigger:
-                    the public intake page (app/intake/page.tsx) checks for an
-                    active workflow with this trigger_type and runs it whenever
-                    someone submits the form. */}
+                    contact. The other three are real automatic triggers, each
+                    fired by runTriggeredWorkflows (lib/workflows.ts) from the
+                    point in the code where the real event happens:
+                      - form_submitted: app/intake/page.tsx, on form submit
+                      - appointment_booked: appointments/AppointmentsBoard.tsx,
+                        right after a new appointment is inserted
+                      - appointment_no_show: same file, when a booked
+                        appointment's status is changed to "no_show"
+                    Each one looks up active workflows matching its trigger_type
+                    and runs them the moment that event occurs. */}
                 <select
                   value={triggerType}
                   onChange={(e) =>
                     setTriggerType(
-                      e.target.value as 'tag_added' | 'stage_changed' | 'form_submitted'
+                      e.target.value as
+                        | 'tag_added'
+                        | 'stage_changed'
+                        | 'form_submitted'
+                        | 'appointment_booked'
+                        | 'appointment_no_show'
                     )
                   }
                   className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
@@ -149,6 +164,8 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                   <option value="tag_added">Tag Added</option>
                   <option value="stage_changed">Stage Changed</option>
                   <option value="form_submitted">Form Submitted</option>
+                  <option value="appointment_booked">Appointment Booked</option>
+                  <option value="appointment_no_show">Appointment No-Show</option>
                 </select>
               </div>
               <div>
@@ -166,7 +183,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700">
-                  {actionType === 'add_tag' ? 'Tag Name' : 'Target Stage Name'}
+                  {actionType === 'add_tag' ? 'Tag Name' : 'Stage Name'}
                 </label>
                 <input
                   type="text"

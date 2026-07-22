@@ -1,0 +1,36 @@
+// app/(app)/appointments/page.tsx
+// Server component: fetches all appointments (with the linked contact's
+// name) plus the full contact list, and hands both to the client board
+// below. Same server-fetch/client-render split as pipeline and workflows.
+import { supabase } from '@/lib/supabase';
+import AppointmentsBoard, { type ContactOption } from './AppointmentsBoard';
+import type { Appointment } from '@/lib/types';
+
+// Same fix as the pipeline/workflows pages: without this, Next.js can
+// prerender this server component's Supabase fetch at build time and
+// serve that snapshot to every request instead of querying fresh.
+export const dynamic = 'force-dynamic';
+
+export default async function AppointmentsPage() {
+  // Fetch appointments with the linked contact's name, soonest first.
+  const { data: appointments, error: appointmentsError } = await supabase
+    .from('appointments')
+    .select('*, contacts(first_name, last_name)')
+    .order('start_time', { ascending: true });
+  if (appointmentsError) throw appointmentsError;
+
+  // Also fetch the contact list so the "New Appointment" form has
+  // something to pick from without a second client-side round trip.
+  const { data: contacts, error: contactsError } = await supabase
+    .from('contacts')
+    .select('id, first_name, last_name')
+    .order('first_name', { ascending: true });
+  if (contactsError) throw contactsError;
+
+  return (
+    <AppointmentsBoard
+      appointments={appointments as Appointment[]}
+      contacts={(contacts as ContactOption[]) ?? []}
+    />
+  );
+}

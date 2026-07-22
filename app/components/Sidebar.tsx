@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { href: '/contacts', label: 'Contacts' },
   { href: '/pipeline', label: 'Pipeline' },
   { href: '/workflows', label: 'Workflows' },
+  { href: '/appointments', label: 'Appointments' },
 ];
 
 export default function Sidebar() {

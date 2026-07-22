@@ -47,3 +47,17 @@ export type WorkflowRun = {
   status: string;
   ran_at: string;
 };
+
+// Appointment booked against a contact. status defaults to 'booked' in
+// the database and moves to 'completed' or 'no_show' from the
+// appointments page. contacts is the joined contact name (same narrow
+// projection pattern as Deal.contacts above).
+export type Appointment = {
+  id: string;
+  contact_id: string;
+  start_time: string;
+  end_time: string;
+  status: 'booked' | 'completed' | 'no_show';
+  created_at: string;
+  contacts: Contact;
+};

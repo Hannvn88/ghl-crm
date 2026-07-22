@@ -7,7 +7,7 @@
 
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { runWorkflow } from '@/lib/workflows';
+import { runTriggeredWorkflows } from '@/lib/workflows';
 
 export default function IntakePage() {
   const [firstName, setFirstName] = useState('');
@@ -39,37 +39,15 @@ export default function IntakePage() {
       return;
     }
 
-    // --------------------------------------------------------------------
     // Automatic trigger: this is the first place in the app where a
     // workflow runs on its own instead of someone clicking "Run Workflow".
-    // The trigger is simple -- it's just a lookup, not a queue or event
-    // bus: find any active workflow whose trigger_type is
-    // "form_submitted", and run each one's actions against the contact we
-    // just created, exactly the same way the manual button does (same
-    // runWorkflow function from lib/workflows.ts, so add_tag/move_stage
-    // behave identically either way).
-    //
-    // There's no requirement that only one such workflow exist, so if
-    // several are active we run all of them. If none are active, this is
-    // just a no-op and the contact is still created normally.
-    const { data: matchingWorkflows, error: workflowLookupError } = await supabase
-      .from('workflows')
-      .select('*')
-      .eq('trigger_type', 'form_submitted')
-      .eq('is_active', true);
-
-    if (workflowLookupError) {
-      // Log and move on -- a broken trigger lookup shouldn't stop us from
-      // showing the visitor a confirmation; the contact was saved either way.
-      console.error('Failed to look up form_submitted workflows:', workflowLookupError);
-    } else {
-      for (const workflow of matchingWorkflows ?? []) {
-        // runWorkflow already logs its own success/failure to
-        // workflow_runs, so we don't need to do anything with the result
-        // here beyond letting it run.
-        await runWorkflow(newContact.id, workflow);
-      }
-    }
+    // runTriggeredWorkflows (lib/workflows.ts) finds every active workflow
+    // configured with trigger_type "form_submitted" and runs each one
+    // against the contact we just created via the same runWorkflow used
+    // by the manual button -- see lib/workflows.ts for the full
+    // explanation of how automatic triggers work. If none are active,
+    // this is a no-op and the contact is still created normally.
+    await runTriggeredWorkflows('form_submitted', newContact.id);
 
     setSubmitting(false);
     setSubmitted(true);
