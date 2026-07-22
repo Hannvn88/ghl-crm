@@ -45,6 +45,10 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
   // Only used by send_message.
   const [channel, setChannel] = useState<'sms' | 'email'>('sms');
   const [message, setMessage] = useState('');
+  // Kept as a string (not a number) so the field can be genuinely empty
+  // -- "" means "no delay set" (same as 0), rather than defaulting to a
+  // literal 0 the moment the input renders.
+  const [delayHours, setDelayHours] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -65,12 +69,22 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
         ? { type: 'send_message', channel, message }
         : { type: actionType, value: actionValue };
 
+    // Empty/0/negative all mean "no delay" -- null, matching the
+    // original (pre-delay) behavior of running the action immediately.
+    // See lib/workflows.ts's runWorkflow for how a positive value here
+    // changes what happens at trigger time.
+    const parsedDelay = Number(delayHours);
+    const delay_hours = delayHours.trim() === '' || !Number.isFinite(parsedDelay) || parsedDelay <= 0
+      ? null
+      : parsedDelay;
+
     const { error } = await supabase.from('workflows').insert({
       name,
       trigger_type: triggerType,
       trigger_config: {},
       actions: [action],
       is_active: true,
+      delay_hours,
     });
 
     if (error) {
@@ -126,6 +140,9 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                   Action
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Delay
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Status
                 </th>
               </tr>
@@ -143,6 +160,9 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                     {w.actions.map((a, i) => (
                       <div key={i}>{describeAction(a)}</div>
                     ))}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                    {w.delay_hours && w.delay_hours > 0 ? `${w.delay_hours}h later` : 'Immediate'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     {/* Active/Inactive differentiated by fill vs. outline +
@@ -228,6 +248,26 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                 <option value="move_stage">Move Stage</option>
                 <option value="send_message">Send Message</option>
               </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">
+                Delay (hours)
+              </label>
+              {/* Optional -- empty or 0 means the action runs immediately
+                  when the trigger fires (today's behavior, unchanged).
+                  Anything greater queues it into scheduled_actions instead;
+                  see lib/workflows.ts's runWorkflow and
+                  app/api/cron/run-scheduled-actions/route.ts for the rest
+                  of that mechanism. */}
+              <input
+                type="number"
+                min={0}
+                step="any"
+                value={delayHours}
+                onChange={(e) => setDelayHours(e.target.value)}
+                placeholder="0 = run immediately"
+                className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+              />
             </div>
 
             {actionType === 'send_message' ? (

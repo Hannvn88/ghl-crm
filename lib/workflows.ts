@@ -5,25 +5,161 @@
 // (form_submitted, appointment_booked, appointment_no_show) call into
 // this same function, so there is only one implementation of "what does
 // add_tag/move_stage/send_message actually do" to keep correct.
+//
+// NOTE on workflow_runs.status: if that column has a CHECK constraint
+// from before this file existed, it may only allow ('success', 'failed').
+// This file also writes 'scheduled' now (see runWorkflow's delay branch
+// below) -- if inserts start failing with a constraint violation, that
+// constraint needs widening to include 'scheduled'.
 import { supabase } from '@/lib/supabase';
-import type { Workflow } from '@/lib/types';
+import type { Workflow, WorkflowAction } from '@/lib/types';
 
-// Run a workflow's actions against a single contact (by id), then log the
-// outcome to workflow_runs. Every run -- success or failure, manual or
-// automatic -- gets logged, so there's one audit trail for all of them.
+// ---------------------------------------------------------------------------
+// Executing a single action
+// ---------------------------------------------------------------------------
+// Pulled out of runWorkflow so the exact same add_tag/move_stage/
+// send_message logic can run from two different places: immediately
+// (runWorkflow below, when a workflow has no delay) and later, from the
+// cron route (app/api/cron/run-scheduled-actions/route.ts), when a
+// workflow's delay_hours pushed the action into scheduled_actions instead
+// of running it right away. Both callers already have a workflow_runs row
+// id to pass in (send_message needs it to link the simulated message it
+// inserts) -- this function just throws on failure; it's the caller's job
+// to decide what "failure" means for whatever row they're tracking
+// (workflow_runs directly for the immediate path, or scheduled_actions +
+// workflow_runs for the delayed path).
+export async function executeWorkflowAction(
+  contactId: string,
+  action: WorkflowAction,
+  workflowRunId: string | null
+): Promise<void> {
+  if (action.type === 'add_tag') {
+    // contact_tags stores a tag_id foreign key, not the tag text, so
+    // first resolve the name to an id -- same lookup pattern as
+    // move_stage below, matched case-insensitively against tags.name.
+    const { data: existingTag, error: tagLookupError } = await supabase
+      .from('tags')
+      .select('id')
+      .ilike('name', action.value)
+      .maybeSingle();
+    if (tagLookupError) throw tagLookupError;
+
+    let tagId = existingTag?.id;
+
+    if (!tagId) {
+      // No tag with that name yet -- create it and use the new id.
+      const { data: newTag, error: createTagError } = await supabase
+        .from('tags')
+        .insert({ name: action.value })
+        .select('id')
+        .single();
+      if (createTagError || !newTag) {
+        throw createTagError ?? new Error('Failed to create tag');
+      }
+      tagId = newTag.id;
+    }
+
+    const { error: contactTagError } = await supabase
+      .from('contact_tags')
+      .insert({ contact_id: contactId, tag_id: tagId });
+    if (contactTagError) throw contactTagError;
+  } else if (action.type === 'move_stage') {
+    // The target value is free text entered on the workflow form, so we
+    // match it against pipeline_stages.name to find the stage id.
+    const { data: stage, error: stageError } = await supabase
+      .from('pipeline_stages')
+      .select('id')
+      .eq('name', action.value)
+      .single();
+    if (stageError || !stage) {
+      throw new Error(`No pipeline stage named "${action.value}"`);
+    }
+
+    // A contact can have multiple deals; we move the most recently
+    // created one since there's no "primary deal" concept yet.
+    const { data: deal, error: dealError } = await supabase
+      .from('deals')
+      .select('id')
+      .eq('contact_id', contactId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
+    if (dealError || !deal) {
+      throw new Error('This contact has no deal to move');
+    }
+
+    const { error: updateError } = await supabase
+      .from('deals')
+      .update({ stage_id: stage.id })
+      .eq('id', deal.id);
+    if (updateError) throw updateError;
+  } else if (action.type === 'send_message') {
+    // Simulated send: there's no real Twilio/email provider wired up, so
+    // "sending" a message just means inserting a row into the messages
+    // table. That's enough to demo the automation actually doing
+    // something -- see the Messages history on the contacts page.
+    //
+    // The action's message text can contain a literal "{{first_name}}"
+    // placeholder (typed by whoever built the workflow); we look the
+    // contact's first name up here and substitute it in before saving, so
+    // the stored message reads as a real, personalized message rather
+    // than a template.
+    const { data: contact, error: contactError } = await supabase
+      .from('contacts')
+      .select('first_name')
+      .eq('id', contactId)
+      .single();
+    if (contactError || !contact) {
+      throw new Error('Could not load contact to personalize message');
+    }
+
+    const personalizedContent = action.message.replaceAll('{{first_name}}', contact.first_name);
+
+    const { error: messageError } = await supabase.from('messages').insert({
+      contact_id: contactId,
+      channel: action.channel,
+      content: personalizedContent,
+      workflow_run_id: workflowRunId,
+    });
+    if (messageError) throw messageError;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Running (or scheduling) a workflow
+// ---------------------------------------------------------------------------
+// Run a workflow's single action against a contact (by id), then log the
+// outcome to workflow_runs. Every call -- success, failure, manual,
+// automatic, or now delayed -- gets exactly one workflow_runs row, so
+// there's one audit trail no matter how a workflow was triggered.
 //
 // Ordering note: the workflow_runs row is created *before* the action
-// runs (optimistically marked 'success'), not after like the other two
-// action types originally worked. That's because send_message needs a
-// workflow_run_id to stamp onto the simulated message row it inserts, so
-// something has to exist in workflow_runs first. If the action then
-// fails, we patch that same row's status to 'failed' afterward instead of
-// inserting a second log row -- callers still see exactly one
-// workflow_runs row per call, same as before.
+// runs (optimistically marked 'success'), not after. That's because
+// send_message needs a workflow_run_id to stamp onto the simulated
+// message row it inserts, so something has to exist in workflow_runs
+// first. If the action then fails, we patch that same row's status to
+// 'failed' afterward instead of inserting a second log row.
+//
+// Delay handling: nothing in this app "waits" in real time -- there's no
+// setTimeout, no background worker, no long-running process. A
+// workflow.delay_hours > 0 just changes what happens right now, at
+// trigger time: instead of calling executeWorkflowAction immediately, we
+// insert a row into scheduled_actions with run_at set to now + the delay,
+// and log the workflow_runs row as 'scheduled' instead of 'success'
+// (visible on the Dashboard's "Pending Scheduled Actions" count). The
+// action itself only actually runs later, when the cron route in
+// app/api/cron/run-scheduled-actions/route.ts is invoked and finds this
+// row's run_at has passed -- see that file for the rest of the mechanism.
 export async function runWorkflow(
   contactId: string,
   workflow: Workflow
-): Promise<'success' | 'failed'> {
+): Promise<'success' | 'failed' | 'scheduled'> {
+  const delayHours = workflow.delay_hours ?? 0;
+
+  if (delayHours > 0) {
+    return scheduleWorkflowAction(contactId, workflow, delayHours);
+  }
+
   const { data: runRow, error: runInsertError } = await supabase
     .from('workflow_runs')
     .insert({ workflow_id: workflow.id, contact_id: contactId, status: 'success' })
@@ -39,100 +175,7 @@ export async function runWorkflow(
   try {
     const action = workflow.actions[0];
     if (!action) throw new Error('Workflow has no actions defined');
-
-    if (action.type === 'add_tag') {
-      // contact_tags stores a tag_id foreign key, not the tag text, so
-      // first resolve the name to an id -- same lookup pattern as
-      // move_stage below, matched case-insensitively against tags.name.
-      const { data: existingTag, error: tagLookupError } = await supabase
-        .from('tags')
-        .select('id')
-        .ilike('name', action.value)
-        .maybeSingle();
-      if (tagLookupError) throw tagLookupError;
-
-      let tagId = existingTag?.id;
-
-      if (!tagId) {
-        // No tag with that name yet -- create it and use the new id.
-        const { data: newTag, error: createTagError } = await supabase
-          .from('tags')
-          .insert({ name: action.value })
-          .select('id')
-          .single();
-        if (createTagError || !newTag) {
-          throw createTagError ?? new Error('Failed to create tag');
-        }
-        tagId = newTag.id;
-      }
-
-      const { error: contactTagError } = await supabase
-        .from('contact_tags')
-        .insert({ contact_id: contactId, tag_id: tagId });
-      if (contactTagError) throw contactTagError;
-    } else if (action.type === 'move_stage') {
-      // The target value is free text entered on the workflow form, so we
-      // match it against pipeline_stages.name to find the stage id.
-      const { data: stage, error: stageError } = await supabase
-        .from('pipeline_stages')
-        .select('id')
-        .eq('name', action.value)
-        .single();
-      if (stageError || !stage) {
-        throw new Error(`No pipeline stage named "${action.value}"`);
-      }
-
-      // A contact can have multiple deals; we move the most recently
-      // created one since there's no "primary deal" concept yet.
-      const { data: deal, error: dealError } = await supabase
-        .from('deals')
-        .select('id')
-        .eq('contact_id', contactId)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-      if (dealError || !deal) {
-        throw new Error('This contact has no deal to move');
-      }
-
-      const { error: updateError } = await supabase
-        .from('deals')
-        .update({ stage_id: stage.id })
-        .eq('id', deal.id);
-      if (updateError) throw updateError;
-    } else if (action.type === 'send_message') {
-      // Simulated send: there's no real Twilio/email provider wired up,
-      // so "sending" a message just means inserting a row into the
-      // messages table. That's enough to demo the automation actually
-      // doing something -- see the Messages history on the contacts page.
-      //
-      // The action's message text can contain a literal "{{first_name}}"
-      // placeholder (typed by whoever built the workflow); we look the
-      // contact's first name up here and substitute it in before saving,
-      // so the stored message reads as a real, personalized message
-      // rather than a template.
-      const { data: contact, error: contactError } = await supabase
-        .from('contacts')
-        .select('first_name')
-        .eq('id', contactId)
-        .single();
-      if (contactError || !contact) {
-        throw new Error('Could not load contact to personalize message');
-      }
-
-      const personalizedContent = action.message.replaceAll(
-        '{{first_name}}',
-        contact.first_name
-      );
-
-      const { error: messageError } = await supabase.from('messages').insert({
-        contact_id: contactId,
-        channel: action.channel,
-        content: personalizedContent,
-        workflow_run_id: runRow.id,
-      });
-      if (messageError) throw messageError;
-    }
+    await executeWorkflowAction(contactId, action, runRow.id);
   } catch (err) {
     console.error('Workflow run failed:', err);
     status = 'failed';
@@ -151,6 +194,55 @@ export async function runWorkflow(
   return status;
 }
 
+// Queues a workflow's action into scheduled_actions instead of running it
+// now. Logs a workflow_runs row with status 'scheduled' first (same
+// "create the log row before doing the work" ordering as the immediate
+// path above) so the scheduled_actions row has a workflow_run_id to point
+// back to, and so the run shows up immediately as pending rather than
+// only appearing once the cron job eventually processes it.
+async function scheduleWorkflowAction(
+  contactId: string,
+  workflow: Workflow,
+  delayHours: number
+): Promise<'scheduled' | 'failed'> {
+  const { data: runRow, error: runInsertError } = await supabase
+    .from('workflow_runs')
+    .insert({ workflow_id: workflow.id, contact_id: contactId, status: 'scheduled' })
+    .select('id')
+    .single();
+
+  if (runInsertError || !runRow) {
+    console.error('Failed to create workflow_runs row:', runInsertError);
+    return 'failed';
+  }
+
+  const action = workflow.actions[0];
+  if (!action) {
+    console.error('Workflow has no actions defined');
+    await supabase.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
+    return 'failed';
+  }
+
+  const runAt = new Date(Date.now() + delayHours * 60 * 60 * 1000).toISOString();
+
+  const { error: scheduleError } = await supabase.from('scheduled_actions').insert({
+    workflow_id: workflow.id,
+    contact_id: contactId,
+    workflow_run_id: runRow.id,
+    action,
+    run_at: runAt,
+    status: 'pending',
+  });
+
+  if (scheduleError) {
+    console.error('Failed to schedule action:', scheduleError);
+    await supabase.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
+    return 'failed';
+  }
+
+  return 'scheduled';
+}
+
 // ---------------------------------------------------------------------------
 // Automatic triggers
 // ---------------------------------------------------------------------------
@@ -166,7 +258,8 @@ export async function runWorkflow(
 // every *active* workflow configured with that trigger_type and runs each
 // one against the contact involved, using the same runWorkflow above --
 // so an automatic trigger and the manual "Run Workflow" button always do
-// exactly the same thing once a workflow is found.
+// exactly the same thing once a workflow is found (including being
+// delayed, if that workflow has a delay_hours set).
 //
 // There's no event bus or queue here -- this is a direct function call
 // made synchronously from the action that caused the event (see

@@ -45,16 +45,46 @@ export type Workflow = {
   trigger_config: unknown; // JSONB
   actions: WorkflowAction[];
   is_active: boolean;
+  // Null or 0 means "run immediately" -- the original, unchanged
+  // behavior. A positive number means the action is queued into
+  // scheduled_actions instead of running right away; see runWorkflow in
+  // lib/workflows.ts.
+  delay_hours: number | null;
   created_at: string;
 };
 
-// Workflow run log
+// Workflow run log. status is a plain string rather than a union because
+// it's never been constrained at the DB or type level (see the SQL note
+// in lib/workflows.ts about workflow_runs' status check constraint, if
+// one exists) -- but in practice it's always one of 'success', 'failed',
+// or (since delayed workflows) 'scheduled': logged the moment a workflow
+// runs or is queued, then patched to 'success'/'failed' once a delayed
+// action actually executes via the cron route.
 export type WorkflowRun = {
   id: string;
   workflow_id: string;
   contact_id: string;
   status: string;
   ran_at: string;
+};
+
+// A workflow action that's been queued to run later instead of
+// immediately (workflow.delay_hours > 0). `action` is the same
+// WorkflowAction JSON shape stored on workflows.actions -- it's copied
+// here at schedule time so the cron job doesn't need to re-fetch or
+// re-resolve the workflow to know what to do. workflow_run_id links back
+// to the workflow_runs row logged when this was scheduled, so the cron
+// job can update that same row's status once the action actually runs
+// instead of creating a second one.
+export type ScheduledAction = {
+  id: string;
+  workflow_id: string;
+  contact_id: string;
+  workflow_run_id: string | null;
+  action: WorkflowAction;
+  run_at: string;
+  status: 'pending' | 'completed' | 'failed';
+  created_at: string;
 };
 
 // Appointment booked against a contact. status defaults to 'booked' in

@@ -13,6 +13,7 @@ import {
   MessageSquare,
   CheckCircle2,
   XCircle,
+  Clock,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -54,6 +55,7 @@ export default async function DashboardPage() {
     { count: upcomingAppointmentsCount },
     { count: workflowRunsThisWeekCount },
     { count: messagesThisWeekCount },
+    { count: pendingScheduledActionsCount },
     { data: todaysAppointmentsData },
     { data: recentRunsData },
   ] = await Promise.all([
@@ -75,6 +77,15 @@ export default async function DashboardPage() {
       .from('messages')
       .select('*', { count: 'exact', head: true })
       .gte('sent_at', sevenDaysAgo.toISOString()),
+    // Delayed workflow actions still waiting on the cron job in
+    // app/api/cron/run-scheduled-actions/route.ts to pick them up -- see
+    // that file and lib/workflows.ts for the full mechanism. This isn't
+    // scoped to "this week" like the stat above it; it's just "how many
+    // are queued right now", regardless of when they were scheduled.
+    supabase
+      .from('scheduled_actions')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'pending'),
     supabase
       .from('appointments')
       .select('id, start_time, contacts(first_name, last_name)')
@@ -104,7 +115,7 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
         <StatCard icon={Users} label="Total Contacts" value={contactsCount ?? 0} />
         <StatCard
           icon={CircleDollarSign}
@@ -126,6 +137,11 @@ export default async function DashboardPage() {
           icon={MessageSquare}
           label="Messages Sent This Week"
           value={messagesThisWeekCount ?? 0}
+        />
+        <StatCard
+          icon={Clock}
+          label="Pending Scheduled Actions"
+          value={pendingScheduledActionsCount ?? 0}
         />
       </div>
 
@@ -210,18 +226,34 @@ function StatCard({
   );
 }
 
-// Success/Failed differentiated by fill vs. outline + icon shape, not
-// color -- same visual language as the badges on Workflows/Appointments.
+// Success/Scheduled/Failed differentiated by fill vs. outline + icon
+// shape, not color -- same visual language as the badges on
+// Workflows/Appointments. 'scheduled' needs its own branch here (instead
+// of falling into the old success/failed binary) now that delayed
+// workflows log that status while their action is still waiting on the
+// cron job in app/api/cron/run-scheduled-actions/route.ts -- without
+// this, a merely-scheduled run would incorrectly render as "Failed".
 function RunStatusBadge({ status }: { status: string }) {
-  const isSuccess = status === 'success';
+  if (status === 'success') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium shrink-0 bg-black text-white">
+        <CheckCircle2 className="w-3 h-3" />
+        Success
+      </span>
+    );
+  }
+  if (status === 'scheduled') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium shrink-0 bg-white text-gray-600 border border-gray-300">
+        <Clock className="w-3 h-3" />
+        Scheduled
+      </span>
+    );
+  }
   return (
-    <span
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium shrink-0 ${
-        isSuccess ? 'bg-black text-white' : 'bg-white text-gray-500 border border-dashed border-gray-300'
-      }`}
-    >
-      {isSuccess ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
-      {isSuccess ? 'Success' : 'Failed'}
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium shrink-0 bg-white text-gray-500 border border-dashed border-gray-300">
+      <XCircle className="w-3 h-3" />
+      Failed
     </span>
   );
 }

@@ -207,7 +207,10 @@ function RunWorkflowModal({
 }) {
   const [selectedId, setSelectedId] = useState(workflows[0]?.id ?? '');
   const [running, setRunning] = useState(false);
-  const [result, setResult] = useState<'success' | 'failed' | null>(null);
+  // 'scheduled' means the workflow has a delay_hours > 0 set, so
+  // runWorkflow queued the action into scheduled_actions instead of
+  // running it now -- see lib/workflows.ts.
+  const [result, setResult] = useState<'success' | 'failed' | 'scheduled' | null>(null);
 
   const handleRun = async () => {
     const workflow = workflows.find((w) => w.id === selectedId);
@@ -237,6 +240,11 @@ function RunWorkflowModal({
         </div>
         {result === 'success' && (
           <p className="text-sm text-black font-medium">Workflow ran successfully.</p>
+        )}
+        {result === 'scheduled' && (
+          <p className="text-sm text-black font-medium">
+            Workflow scheduled -- its action will run later instead of immediately.
+          </p>
         )}
         {result === 'failed' && (
           <p className="text-sm text-gray-500">Workflow failed. Check the console for details.</p>
