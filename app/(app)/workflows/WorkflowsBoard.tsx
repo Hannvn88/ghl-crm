@@ -1,6 +1,6 @@
 // app/(app)/workflows/WorkflowsBoard.tsx
-// Client component: renders the workflow list and the "New Workflow" form.
-// This needs "use client" because it uses React state (useState) for the
+// Client component: renders the workflow list and the"New Workflow" form.
+// This needs"use client" because it uses React state (useState) for the
 // form fields and the modal's open/closed state — Server Components can't
 // use hooks.
 "use client";
@@ -19,7 +19,7 @@ type ActionType = WorkflowAction['type'];
 
 // Renders a one-line human-readable summary of an action for the list
 // table. Each action type has a different shape (see WorkflowAction in
-// lib/types.ts), so this can't just read a common ".value" field.
+// lib/types.ts), so this can't just read a common".value" field.
 function describeAction(a: WorkflowAction): string {
   if (a.type === 'add_tag') return `Add Tag: ${a.value}`;
   if (a.type === 'move_stage') return `Move Stage: ${a.value}`;
@@ -85,7 +85,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
   };
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl mx-auto pb-24 md:pb-8">
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
@@ -185,7 +185,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
             <div>
               <label className="block text-sm font-medium text-gray-700">Trigger Type</label>
               {/* tag_added and stage_changed aren't wired to real events yet --
-                  those workflows only run when "Run Workflow" is clicked on a
+                  those workflows only run when"Run Workflow" is clicked on a
                   contact. The other three are real automatic triggers, each
                   fired by runTriggeredWorkflows (lib/workflows.ts) from the
                   point in the code where the real event happens:
@@ -193,7 +193,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                     - appointment_booked: appointments/AppointmentsBoard.tsx,
                       right after a new appointment is inserted
                     - appointment_no_show: same file, when a booked
-                      appointment's status is changed to "no_show"
+                      appointment's status is changed to"no_show"
                   Each one looks up active workflows matching its trigger_type
                   and runs them the moment that event occurs. */}
               <select

@@ -46,7 +46,7 @@ function useContacts() {
   return contacts;
 }
 
-// Fetch the list of workflows so the "Run Workflow" modal has something to
+// Fetch the list of workflows so the"Run Workflow" modal has something to
 // pick from. Only active workflows make sense to run manually.
 function useWorkflows() {
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
@@ -84,7 +84,7 @@ export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
   const [messagesContact, setMessagesContact] = useState<Contact | null>(null);
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl mx-auto pb-24 md:pb-8">
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
@@ -266,7 +266,7 @@ function RunWorkflowModal({
 // ---------------------------------------------------------------------------
 // Messages modal: the simulated SMS/Email history for one contact. Every
 // row here came from a send_message workflow action (see
-// lib/workflows.ts) inserting into the "messages" table instead of
+// lib/workflows.ts) inserting into the"messages" table instead of
 // actually calling a real provider -- this is just that table's contents,
 // styled to read like a real conversation thread.
 // ---------------------------------------------------------------------------

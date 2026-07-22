@@ -1,6 +1,6 @@
 // app/(app)/appointments/AppointmentsBoard.tsx
-// Client component: renders the appointments list, the "New Appointment"
-// form, and the per-row status controls. Needs "use client" for the same
+// Client component: renders the appointments list, the"New Appointment"
+// form, and the per-row status controls. Needs"use client" for the same
 // reason as the other *Board components -- it uses useState for the
 // modal and form fields, which Server Components can't do.
 "use client";
@@ -82,10 +82,10 @@ export default function AppointmentsBoard({
   // Mark an appointment as completed or no_show.
   // ---------------------------------------------------------------------
   // This is also where the second automatic trigger in the app lives:
-  // the moment an appointment's status becomes "no_show", we check for an
-  // active "appointment_no_show" workflow and run it, via the same
-  // runTriggeredWorkflows helper the "New Appointment" save (below) and
-  // the intake form use. "completed" has no trigger -- only no_show does,
+  // the moment an appointment's status becomes"no_show", we check for an
+  // active"appointment_no_show" workflow and run it, via the same
+  // runTriggeredWorkflows helper the"New Appointment" save (below) and
+  // the intake form use."completed" has no trigger -- only no_show does,
   // per how the workflow system is defined right now.
   const handleMarkStatus = async (
     appointment: Appointment,
@@ -122,7 +122,7 @@ export default function AppointmentsBoard({
   };
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl mx-auto pb-24 md:pb-8">
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
           <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
@@ -260,7 +260,7 @@ function NewAppointmentModal({
     }
 
     // Automatic trigger: the moment a new appointment is created, check
-    // for an active "appointment_booked" workflow and run it against this
+    // for an active"appointment_booked" workflow and run it against this
     // contact -- same shared runTriggeredWorkflows helper the intake
     // form's form_submitted trigger and the no-show trigger above use.
     await runTriggeredWorkflows('appointment_booked', contactId);

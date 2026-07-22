@@ -1,7 +1,7 @@
 // app/intake/page.tsx
 // Public lead-capture form -- no auth, no CRM chrome. This route lives
 // outside the app/(app) route group, so it only goes through the root
-// layout (fonts + background) and never renders the internal Sidebar.
+// layout (fonts + background) and never renders the internal Navbar.
 // See app/(app)/layout.tsx and app/layout.tsx for how that split works.
 "use client";
 

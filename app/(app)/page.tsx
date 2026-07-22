@@ -1,8 +1,8 @@
 // app/(app)/page.tsx
-// Dashboard / home page -- served at "/" since this file sits directly in
+// Dashboard / home page -- served at"/" since this file sits directly in
 // the app/(app) route group (see app/(app)/layout.tsx for what that group
 // does). Pure Server Component: every number here comes from a Supabase
-// read with no client-side interactivity, so there's no "use client" and
+// read with no client-side interactivity, so there's no"use client" and
 // no modal/form state to manage, unlike the other CRM pages.
 import { supabase } from '@/lib/supabase';
 import {
@@ -41,8 +41,8 @@ export default async function DashboardPage() {
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfTomorrow = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000);
-  // "This week" is defined simply as "the last 7 days" rather than
-  // "since Monday" -- it avoids timezone/day-of-week edge cases and is
+  //"This week" is defined simply as"the last 7 days" rather than
+  //"since Monday" -- it avoids timezone/day-of-week edge cases and is
   // good enough for a dashboard glance.
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
@@ -94,7 +94,7 @@ export default async function DashboardPage() {
   const recentRuns = (recentRunsData ?? []) as unknown as RecentRun[];
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl mx-auto pb-24 md:pb-8">
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <div className="mb-8">
         <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
           Dashboard

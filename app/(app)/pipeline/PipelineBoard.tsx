@@ -40,10 +40,10 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
     // by side, so this page keeps consistent outer padding but skips the
     // content-width cap the table-based pages use. On mobile the column
     // row itself scrolls horizontally (overflow-x-auto below), which is
-    // the same "scroll instead of reflow" approach used for the data
+    // the same"scroll instead of reflow" approach used for the data
     // tables on the other pages -- a kanban board doesn't really have a
-    // sensible "stacked card" reflow anyway.
-    <div className="p-4 sm:p-8 pb-24 md:pb-8">
+    // sensible"stacked card" reflow anyway.
+    <div className="p-4 sm:p-8">
       <div className="mb-6">
         <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">Pipeline</h1>
         <p className="text-sm text-gray-500 mt-1">Track deals as they move through each stage.</p>
