@@ -12,12 +12,12 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* No dark-mode override here on purpose: this app is a strictly
+   black/white/greyscale UI with no dark theme, so --background/
+   --foreground should never flip based on the OS/browser color-scheme
+   preference. (app/layout.tsx's <body> also sets bg-white/text-gray-900
+   explicitly as a second line of defense, since a Tailwind utility class
+   already wins over the plain `body {}` rule below regardless.) */
 
 body {
   background: var(--background);

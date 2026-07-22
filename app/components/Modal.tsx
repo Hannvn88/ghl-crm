@@ -28,7 +28,10 @@ export default function Modal({
   widthClassName?: string;
 }) {
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex md:items-center md:justify-center">
+    // z-[60]: strictly above the floating tubelight navbar (z-50, see
+    // app/components/ui/tubelight-navbar.tsx) so a modal always covers it
+    // instead of relying on DOM-order tie-breaking at an equal z-index.
+    <div className="fixed inset-0 z-[60] bg-black/60 flex md:items-center md:justify-center">
       <div
         className={`bg-white w-full h-full md:h-auto md:max-h-[85vh] md:rounded-xl md:border md:border-gray-200 md:shadow-2xl flex flex-col ${widthClassName}`}
       >

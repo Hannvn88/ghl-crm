@@ -11,18 +11,25 @@
 //
 // This is a nested layout, not the root layout: it doesn't render
 // <html>/<body> (the root app/layout.tsx already did that further up the
-// tree) -- it just stacks the Navbar on top of the page content.
-import Navbar from '@/app/components/Navbar';
+// tree) -- it just renders the floating nav (see
+// app/components/ui/tubelight-navbar.tsx) above the page content.
+//
+// This file stays a Server Component (no "use client") on purpose --
+// CrmNavbar takes no props, so there's nothing here that needs to cross
+// the server/client boundary. See the bottom of tubelight-navbar.tsx for
+// why that boundary matters (lucide icon components can't be passed as
+// props from a Server Component into a Client Component).
+import CrmNavbar from '@/app/components/ui/tubelight-navbar';
 import PageTransition from '@/app/components/PageTransition';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    // flex-col, not flex-row like the old Sidebar layout -- Navbar is now
-    // a horizontal bar stacked above the content instead of a rail beside
-    // it, so there's no left-hand column to make room for anymore.
-    <div className="min-h-full flex flex-col">
-      <Navbar />
-      <main className="flex-1 min-w-0">
+    <div className="min-h-full">
+      <CrmNavbar />
+      {/* pt-24 clears the floating navbar, which is position:fixed and
+          therefore doesn't push page content down on its own -- without
+          this, every page's heading would render underneath the pill. */}
+      <main className="pt-24">
         <PageTransition>{children}</PageTransition>
       </main>
     </div>
