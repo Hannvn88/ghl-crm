@@ -18,7 +18,12 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-full flex">
       <Sidebar />
-      <main className="flex-1 min-w-0">{children}</main>
+      {/* pb-16 on mobile reserves space for Sidebar's fixed bottom nav bar
+          (which is position:fixed, so it doesn't push content out of the
+          way on its own) -- without it, the last bit of every page would
+          sit underneath the bar. md:pb-0 drops that reservation once the
+          bottom nav itself is hidden and the left rail takes over. */}
+      <main className="flex-1 min-w-0 pb-16 md:pb-0">{children}</main>
     </div>
   );
 }

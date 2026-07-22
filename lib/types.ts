@@ -23,11 +23,20 @@ export type Deal = {
 };
 
 // Workflow definition
-// Define a generic action shape. For now we support two types.
-export type WorkflowAction = {
-  type: 'add_tag' | 'move_stage';
-  value: string;
+// A discriminated union on `type` -- add_tag/move_stage share the same
+// "value" shape, but send_message needs a channel + message body instead,
+// so it gets its own variant rather than forcing everything through one
+// generic { value: string } shape. Narrowing on `action.type` in
+// lib/workflows.ts and the workflow form gives full type safety on which
+// fields are actually available for each action.
+export type AddTagAction = { type: 'add_tag'; value: string };
+export type MoveStageAction = { type: 'move_stage'; value: string };
+export type SendMessageAction = {
+  type: 'send_message';
+  channel: 'sms' | 'email';
+  message: string;
 };
+export type WorkflowAction = AddTagAction | MoveStageAction | SendMessageAction;
 
 export type Workflow = {
   id: string;
@@ -60,4 +69,19 @@ export type Appointment = {
   status: 'booked' | 'completed' | 'no_show';
   created_at: string;
   contacts: Contact;
+};
+
+// A simulated message sent by a send_message workflow action. There's no
+// real SMS/email provider wired up -- running a send_message action just
+// inserts a row here instead of calling Twilio/an email API, so the
+// contact's message history can still be demoed convincingly.
+// workflow_run_id links back to the workflow_runs row that sent it (see
+// lib/workflows.ts for why that row is created before the action runs).
+export type Message = {
+  id: string;
+  contact_id: string;
+  channel: 'sms' | 'email';
+  content: string;
+  workflow_run_id: string | null;
+  sent_at: string;
 };

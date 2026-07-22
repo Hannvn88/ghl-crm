@@ -9,6 +9,8 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { runTriggeredWorkflows } from '@/lib/workflows';
 import type { Appointment } from '@/lib/types';
+import Modal from '@/app/components/Modal';
+import { Calendar, Clock, CheckCircle2, XCircle } from 'lucide-react';
 
 // Minimal shape needed for the contact-picker dropdown -- not the full
 // Contact record (email/phone/etc aren't needed here), so this stays a
@@ -25,29 +27,33 @@ interface AppointmentsBoardProps {
   contacts: ContactOption[];
 }
 
-// Small style helper so the status column reads as a colored badge
-// (matching the Active/Inactive badge on the Workflows page) instead of
-// plain text.
-function statusBadgeClasses(status: Appointment['status']) {
-  switch (status) {
-    case 'completed':
-      return 'bg-green-100 text-green-700';
-    case 'no_show':
-      return 'bg-red-100 text-red-700';
-    default:
-      return 'bg-blue-100 text-blue-700';
+// Status is differentiated by icon shape + fill vs. outline, not color:
+// Booked = outline + clock, Completed = solid black fill + check,
+// No-Show = dashed outline + x. Same visual language as the Workflows
+// Active/Inactive badge.
+function StatusBadge({ status }: { status: Appointment['status'] }) {
+  if (status === 'completed') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-black text-white">
+        <CheckCircle2 className="w-3 h-3" />
+        Completed
+      </span>
+    );
   }
-}
-
-function statusLabel(status: Appointment['status']) {
-  switch (status) {
-    case 'completed':
-      return 'Completed';
-    case 'no_show':
-      return 'No Show';
-    default:
-      return 'Booked';
+  if (status === 'no_show') {
+    return (
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-white text-gray-500 border border-dashed border-gray-300">
+        <XCircle className="w-3 h-3" />
+        No-Show
+      </span>
+    );
   }
+  return (
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-white text-gray-600 border border-gray-300">
+      <Clock className="w-3 h-3" />
+      Booked
+    </span>
+  );
 }
 
 export default function AppointmentsBoard({
@@ -101,83 +107,100 @@ export default function AppointmentsBoard({
     );
 
     if (newStatus === 'no_show') {
-      await runTriggeredWorkflows('appointment_no_show', appointment.contact_id);
+      // Wrapped explicitly (unlike the appointment_booked call in
+      // NewAppointmentModal below) because this runs from a click handler
+      // with nothing awaiting it from the caller's side -- if
+      // runTriggeredWorkflows ever threw instead of resolving, it would
+      // otherwise surface only as an unhandled promise rejection instead
+      // of a clear, attributable log line.
+      try {
+        await runTriggeredWorkflows('appointment_no_show', appointment.contact_id);
+      } catch (err) {
+        console.error('appointment_no_show trigger failed:', err);
+      }
     }
   };
 
   return (
-    <div className="p-8 max-w-5xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-semibold text-gray-900">Appointments</h1>
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto pb-24 md:pb-8">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+            Appointments
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">Book and track meetings with contacts.</p>
+        </div>
         <button
-          className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700"
+          className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
           onClick={() => setShowForm(true)}
         >
           New Appointment
         </button>
       </div>
 
-      <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Contact
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Start
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                End
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Status
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {appointments.map((a) => (
-              <tr key={a.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {a.contacts.first_name} {a.contacts.last_name}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  {new Date(a.start_time).toLocaleString()}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  {new Date(a.end_time).toLocaleString()}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`inline-flex px-2 py-0.5 text-xs font-medium rounded-full ${statusBadgeClasses(
-                        a.status
-                      )}`}
-                    >
-                      {statusLabel(a.status)}
-                    </span>
-                    {a.status === 'booked' && (
-                      <>
-                        <button
-                          className="px-2 py-1 text-xs font-medium text-green-700 bg-green-50 rounded-md hover:bg-green-100"
-                          onClick={() => handleMarkStatus(a, 'completed')}
-                        >
-                          Complete
-                        </button>
-                        <button
-                          className="px-2 py-1 text-xs font-medium text-red-700 bg-red-50 rounded-md hover:bg-red-100"
-                          onClick={() => handleMarkStatus(a, 'no_show')}
-                        >
-                          No-Show
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </td>
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+        {appointments.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+            <Calendar className="w-8 h-8 text-gray-300 mb-3" />
+            <p className="text-sm font-medium text-black">No appointments yet</p>
+            <p className="text-sm text-gray-500 mt-1">Book one to get started.</p>
+          </div>
+        ) : (
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead className="bg-gray-50">
+              <tr>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Contact
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Start
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  End
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Status
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-200">
+              {appointments.map((a) => (
+                <tr key={a.id} className="hover:bg-gray-50">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-black">
+                    {a.contacts.first_name} {a.contacts.last_name}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                    {new Date(a.start_time).toLocaleString()}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                    {new Date(a.end_time).toLocaleString()}
+                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap">
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={a.status} />
+                      {a.status === 'booked' && (
+                        <>
+                          <button
+                            className="px-2 py-1 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+                            onClick={() => handleMarkStatus(a, 'completed')}
+                          >
+                            Complete
+                          </button>
+                          <button
+                            className="px-2 py-1 text-xs font-medium text-gray-500 border border-dashed border-gray-300 rounded-md hover:bg-gray-50"
+                            onClick={() => handleMarkStatus(a, 'no_show')}
+                          >
+                            No-Show
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {showForm && (
@@ -248,64 +271,61 @@ function NewAppointmentModal({
   };
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50">
-      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
-        <h2 className="text-lg font-semibold text-gray-900 mb-4">New Appointment</h2>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Contact</label>
-            <select
-              value={contactId}
-              onChange={(e) => setContactId(e.target.value)}
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
-            >
-              {contacts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.first_name} {c.last_name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Start</label>
-            <input
-              type="datetime-local"
-              value={startTime}
-              onChange={(e) => setStartTime(e.target.value)}
-              required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">End</label>
-            <input
-              type="datetime-local"
-              value={endTime}
-              onChange={(e) => setEndTime(e.target.value)}
-              required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
-            />
-          </div>
-          {errorMsg && <p className="text-sm text-red-600">{errorMsg}</p>}
-          <div className="flex justify-end space-x-2 mt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-gray-100 text-gray-700 text-sm font-medium rounded-md hover:bg-gray-200"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleCreate}
-              disabled={submitting || !contactId || !startTime || !endTime}
-              className="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 disabled:opacity-50"
-            >
-              {submitting ? 'Saving...' : 'Save'}
-            </button>
-          </div>
+    <Modal title="New Appointment" onClose={onClose}>
+      <div className="space-y-4">
+        <div>
+          <label className="block text-sm font-medium text-gray-700">Contact</label>
+          <select
+            value={contactId}
+            onChange={(e) => setContactId(e.target.value)}
+            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+          >
+            {contacts.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.first_name} {c.last_name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700">Start</label>
+          <input
+            type="datetime-local"
+            value={startTime}
+            onChange={(e) => setStartTime(e.target.value)}
+            required
+            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700">End</label>
+          <input
+            type="datetime-local"
+            value={endTime}
+            onChange={(e) => setEndTime(e.target.value)}
+            required
+            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+          />
+        </div>
+        {errorMsg && <p className="text-sm text-gray-500">{errorMsg}</p>}
+        <div className="flex justify-end space-x-2 mt-4">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-md hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleCreate}
+            disabled={submitting || !contactId || !startTime || !endTime}
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
+          >
+            {submitting ? 'Saving...' : 'Save'}
+          </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
