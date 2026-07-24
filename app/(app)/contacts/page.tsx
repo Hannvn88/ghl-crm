@@ -12,11 +12,23 @@ import type { Workflow, Message } from '@/lib/types';
 import { runWorkflow } from '@/lib/workflows';
 import Modal from '@/app/components/Modal';
 import { useAuth } from '@/app/components/AuthProvider';
-import { Users, Workflow as WorkflowIcon, MessageSquare, Smartphone, Mail } from 'lucide-react';
+import {
+  Users,
+  Workflow as WorkflowIcon,
+  MessageSquare,
+  Smartphone,
+  Mail,
+  Search,
+  Tag as TagIcon,
+} from 'lucide-react';
 
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
+// Contact now carries the ids of its tags and pipeline stages so the search
+// page can filter by them entirely client-side (no extra round trips per
+// keystroke). tagIds/stageIds are derived in useContacts from embedded
+// join rows -- see below.
 interface Contact {
   id: string;
   first_name: string;
@@ -24,28 +36,104 @@ interface Contact {
   email: string;
   phone: string;
   created_at: string;
+  tagIds: string[];
+  stageIds: string[];
+}
+
+interface TagOption {
+  id: string;
+  name: string;
+}
+
+interface StageOption {
+  id: string;
+  name: string;
+  position: number;
+}
+
+// Shape of the embedded join rows Supabase returns when we ask for
+// contact_tags(tag_id) and deals(stage_id) nested inside the contacts
+// query. Typed loosely here and normalized into tagIds/stageIds below.
+interface ContactRow {
+  id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  created_at: string;
+  contact_tags: { tag_id: string }[] | null;
+  deals: { stage_id: string }[] | null;
 }
 
 // ---------------------------------------------------------------------------
 // Client side data fetching using useEffect
 // ---------------------------------------------------------------------------
+// Returns both the contacts and a setter, because bulk tagging needs to
+// reflect newly-applied tags in the list without a full refetch.
 function useContacts() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   useEffect(() => {
     const fetch = async () => {
+      // One query pulls each contact plus its tag links and its deals'
+      // stages (embedded via foreign keys). This is what lets the tag and
+      // stage filter dropdowns work without N extra queries.
       const { data, error } = await supabase
         .from('contacts')
-        .select('id, first_name, last_name, email, phone, created_at')
+        .select(
+          'id, first_name, last_name, email, phone, created_at, contact_tags(tag_id), deals(stage_id)'
+        )
         .order('created_at', { ascending: false });
       if (error) {
         console.error('Error fetching contacts:', error);
-      } else {
-        setContacts(data ?? []);
+        return;
       }
+      // Flatten the embedded arrays into simple id arrays for filtering.
+      const mapped: Contact[] = ((data ?? []) as unknown as ContactRow[]).map((row) => ({
+        id: row.id,
+        first_name: row.first_name,
+        last_name: row.last_name,
+        email: row.email,
+        phone: row.phone,
+        created_at: row.created_at,
+        tagIds: (row.contact_tags ?? []).map((t) => t.tag_id),
+        stageIds: (row.deals ?? []).map((d) => d.stage_id),
+      }));
+      setContacts(mapped);
     };
     fetch();
   }, []);
-  return contacts;
+  return { contacts, setContacts };
+}
+
+// The full tag list, for the tag filter dropdown and the bulk-tag picker.
+function useTags() {
+  const [tags, setTags] = useState<TagOption[]>([]);
+  useEffect(() => {
+    const fetch = async () => {
+      const { data, error } = await supabase.from('tags').select('id, name').order('name');
+      if (error) console.error('Error fetching tags:', error);
+      else setTags((data as TagOption[]) ?? []);
+    };
+    fetch();
+  }, []);
+  return tags;
+}
+
+// The pipeline stage list, for the stage filter dropdown.
+function useStages() {
+  const [stages, setStages] = useState<StageOption[]>([]);
+  useEffect(() => {
+    const fetch = async () => {
+      const { data, error } = await supabase
+        .from('pipeline_stages')
+        .select('id, name, position')
+        .order('position');
+      if (error) console.error('Error fetching stages:', error);
+      else setStages((data as StageOption[]) ?? []);
+    };
+    fetch();
+  }, []);
+  return stages;
 }
 
 // Fetch the list of workflows so the"Run Workflow" modal has something to
@@ -77,16 +165,105 @@ function useWorkflows() {
 // logging to workflow_runs) now lives in lib/workflows.ts, shared with the
 // automatic form_submitted trigger on the public intake page -- see
 // app/intake/page.tsx.
-export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
+export const ClientPage = () => {
   'use client';
   // canEdit gates every mutating control on this page for read-only demo
-  // visitors (see AuthProvider). Messages is a read action, so it stays.
+  // visitors (see AuthProvider). Search + filters are reads, so they're
+  // available to everyone; the checkboxes + bulk-tag bar are owner-only.
   const { canEdit } = useAuth();
-  const [showForm, setShowForm] = useState(false);
+  const { contacts, setContacts } = useContacts();
   const workflows = useWorkflows();
-  // Tracks which contact each modal is currently open for. null means closed.
+  const tags = useTags();
+  const stages = useStages();
+
+  const [showForm, setShowForm] = useState(false);
   const [runWorkflowContact, setRunWorkflowContact] = useState<Contact | null>(null);
   const [messagesContact, setMessagesContact] = useState<Contact | null>(null);
+
+  // ---- Search + filter state (all client-side, real time) ----
+  const [search, setSearch] = useState('');
+  const [tagFilter, setTagFilter] = useState(''); // '' = all tags
+  const [stageFilter, setStageFilter] = useState(''); // '' = all stages
+
+  // ---- Bulk selection + bulk-tag state ----
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkTagId, setBulkTagId] = useState('');
+  const [applying, setApplying] = useState(false);
+
+  // Quick id -> name lookup for rendering tag badges.
+  const tagNameById = new Map(tags.map((t) => [t.id, t.name]));
+
+  // The filtered list, recomputed on every render (cheap at CRM scale).
+  // A contact must match the search text AND the selected tag AND the
+  // selected stage (empty filters match everything).
+  const q = search.trim().toLowerCase();
+  const filtered = contacts.filter((c) => {
+    const matchesSearch =
+      q === '' ||
+      `${c.first_name} ${c.last_name}`.toLowerCase().includes(q) ||
+      (c.email ?? '').toLowerCase().includes(q) ||
+      (c.phone ?? '').toLowerCase().includes(q);
+    const matchesTag = tagFilter === '' || c.tagIds.includes(tagFilter);
+    const matchesStage = stageFilter === '' || c.stageIds.includes(stageFilter);
+    return matchesSearch && matchesTag && matchesStage;
+  });
+
+  // Select-all operates on the *filtered* set, so ticking it while a
+  // filter is active only selects the visible rows.
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((c) => selectedIds.has(c.id));
+
+  const toggleOne = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allFilteredSelected) filtered.forEach((c) => next.delete(c.id));
+      else filtered.forEach((c) => next.add(c.id));
+      return next;
+    });
+  };
+
+  // Apply the chosen tag to every selected contact in ONE batch upsert.
+  // upsert + ignoreDuplicates so contacts that already have the tag don't
+  // trip the (contact_id, tag_id) primary key (same guard workflows use).
+  const applyBulkTag = async () => {
+    if (bulkTagId === '' || selectedIds.size === 0) return;
+    setApplying(true);
+    const rows = Array.from(selectedIds).map((contactId) => ({
+      contact_id: contactId,
+      tag_id: bulkTagId,
+    }));
+    const { error } = await supabase
+      .from('contact_tags')
+      .upsert(rows, { onConflict: 'contact_id,tag_id', ignoreDuplicates: true });
+    if (error) {
+      console.error('Bulk tag failed:', error);
+      setApplying(false);
+      return;
+    }
+    // Reflect the new tag locally so badges/filters update immediately.
+    setContacts((prev) =>
+      prev.map((c) =>
+        selectedIds.has(c.id) && !c.tagIds.includes(bulkTagId)
+          ? { ...c, tagIds: [...c.tagIds, bulkTagId] }
+          : c
+      )
+    );
+    setSelectedIds(new Set());
+    setBulkTagId('');
+    setApplying(false);
+  };
+
+  // Columns = optional checkbox + Name + Email + Phone + Tags + Date + Actions.
+  const columnCount = canEdit ? 7 : 6;
 
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
@@ -109,6 +286,81 @@ export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
         )}
       </div>
 
+      {/* Filter bar: real-time text search + tag + stage dropdowns. */}
+      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, email, or phone..."
+            className="w-full border border-gray-300 rounded-md pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+          />
+        </div>
+        <select
+          value={tagFilter}
+          onChange={(e) => setTagFilter(e.target.value)}
+          className="border border-gray-300 rounded-md px-3 py-2 text-sm"
+        >
+          <option value="">All tags</option>
+          {tags.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <select
+          value={stageFilter}
+          onChange={(e) => setStageFilter(e.target.value)}
+          className="border border-gray-300 rounded-md px-3 py-2 text-sm"
+        >
+          <option value="">All stages</option>
+          {stages.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Bulk action bar: only for editors, only when something's selected. */}
+      {canEdit && selectedIds.size > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+          <span className="text-sm font-medium text-black">
+            {selectedIds.size} selected
+          </span>
+          <div className="flex items-center gap-2 sm:ml-auto">
+            <select
+              value={bulkTagId}
+              onChange={(e) => setBulkTagId(e.target.value)}
+              className="border border-gray-300 rounded-md px-3 py-1.5 text-sm"
+            >
+              <option value="">Choose a tag...</option>
+              {tags.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={applyBulkTag}
+              disabled={applying || bulkTagId === ''}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-black text-white rounded-md hover:bg-gray-800 disabled:opacity-50"
+            >
+              <TagIcon className="w-3.5 h-3.5" />
+              {applying ? 'Applying...' : 'Apply tag'}
+            </button>
+            <button
+              onClick={() => setSelectedIds(new Set())}
+              className="px-3 py-1.5 text-sm font-medium text-black border border-gray-300 rounded-md hover:bg-white"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
         {contacts.length === 0 ? (
           <EmptyState />
@@ -116,6 +368,18 @@ export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
+                {canEdit && (
+                  <th className="px-4 py-3 w-10">
+                    {/* Select-all checkbox (operates on filtered rows). */}
+                    <input
+                      type="checkbox"
+                      checked={allFilteredSelected}
+                      onChange={toggleAll}
+                      aria-label="Select all"
+                      className="accent-black"
+                    />
+                  </th>
+                )}
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Name
                 </th>
@@ -126,6 +390,9 @@ export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
                   Phone
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Tags
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Date Added
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -134,43 +401,77 @@ export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {contacts.map((c) => (
-                <tr key={c.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-black">
-                    {/* Name links to the contact's detail view / timeline. */}
-                    <Link href={`/contacts/${c.id}`} className="hover:underline">
-                      {c.first_name} {c.last_name}
-                    </Link>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.email}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.phone}</td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {new Date(c.created_at).toLocaleDateString()}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      {canEdit && (
-                        <button
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                          disabled={workflows.length === 0}
-                          title={workflows.length === 0 ? 'No active workflows to run' : undefined}
-                          onClick={() => setRunWorkflowContact(c)}
-                        >
-                          <WorkflowIcon className="w-3.5 h-3.5" />
-                          Run Workflow
-                        </button>
-                      )}
-                      <button
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
-                        onClick={() => setMessagesContact(c)}
-                      >
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        Messages
-                      </button>
-                    </div>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={columnCount}
+                    className="px-6 py-10 text-center text-sm text-gray-400"
+                  >
+                    No contacts match your search.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filtered.map((c) => (
+                  <tr key={c.id} className="hover:bg-gray-50">
+                    {canEdit && (
+                      <td className="px-4 py-4 w-10">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.has(c.id)}
+                          onChange={() => toggleOne(c.id)}
+                          aria-label={`Select ${c.first_name} ${c.last_name}`}
+                          className="accent-black"
+                        />
+                      </td>
+                    )}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-black">
+                      {/* Name links to the contact's detail view / timeline. */}
+                      <Link href={`/contacts/${c.id}`} className="hover:underline">
+                        {c.first_name} {c.last_name}
+                      </Link>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.email}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.phone}</td>
+                    <td className="px-6 py-4 text-sm text-gray-600">
+                      <div className="flex flex-wrap gap-1">
+                        {c.tagIds.map((id) => (
+                          <span
+                            key={id}
+                            className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full border border-gray-300 text-gray-700"
+                          >
+                            {tagNameById.get(id) ?? '…'}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                      {new Date(c.created_at).toLocaleDateString()}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="flex items-center gap-2">
+                        {canEdit && (
+                          <button
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                            disabled={workflows.length === 0}
+                            title={workflows.length === 0 ? 'No active workflows to run' : undefined}
+                            onClick={() => setRunWorkflowContact(c)}
+                          >
+                            <WorkflowIcon className="w-3.5 h-3.5" />
+                            Run Workflow
+                          </button>
+                        )}
+                        <button
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+                          onClick={() => setMessagesContact(c)}
+                        >
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          Messages
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         )}
@@ -456,6 +757,7 @@ function AddContactForm({ onClose }: { onClose: () => void }) {
 // Page entry point
 // ---------------------------------------------------------------------------
 export default function Page() {
-  const contacts = useContacts();
-  return <ClientPage contacts={contacts} />;
+  // ClientPage now owns all its own data fetching (contacts, tags, stages,
+  // workflows), so this entry point is just a thin wrapper.
+  return <ClientPage />;
 }

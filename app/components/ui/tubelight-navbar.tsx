@@ -40,6 +40,7 @@ import {
   Kanban,
   Workflow as WorkflowIcon,
   Calendar,
+  BarChart3,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -157,6 +158,7 @@ const CRM_NAV_ITEMS: TubelightNavItem[] = [
   { name: 'Pipeline', url: '/pipeline', icon: Kanban },
   { name: 'Workflows', url: '/workflows', icon: WorkflowIcon },
   { name: 'Appointments', url: '/appointments', icon: Calendar },
+  { name: 'Reports', url: '/reports', icon: BarChart3 },
 ];
 
 export default function CrmNavbar() {

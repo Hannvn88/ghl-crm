@@ -26,7 +26,7 @@
 // Passing the client in keeps this one implementation usable from all
 // three without ever hardcoding (or worse, bundling) the wrong one.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Workflow, WorkflowAction } from '@/lib/types';
+import type { Workflow, WorkflowAction, WorkflowStep } from '@/lib/types';
 
 // Best-effort insert of an activities row so a contact's timeline
 // (app/(app)/contacts/[id]) automatically reflects what workflows did to
@@ -183,123 +183,149 @@ export async function executeWorkflowAction(
 }
 
 // ---------------------------------------------------------------------------
-// Running (or scheduling) a workflow
+// Running a workflow as a chain of steps
 // ---------------------------------------------------------------------------
-// Run a workflow's single action against a contact (by id), then log the
-// outcome to workflow_runs. Every call -- success, failure, manual,
-// automatic, or now delayed -- gets exactly one workflow_runs row, so
-// there's one audit trail no matter how a workflow was triggered.
+// A workflow is now a *sequence* of steps (workflow_steps table), each with
+// its own action and a delay_hours = how long to wait BEFORE that step runs.
+// Example: trigger "tag_added" -> [ {delay 1h, send SMS}, {delay 24h, send
+// SMS} ]. Nothing waits in real time (no setTimeout/worker); a delay just
+// means "queue this step into scheduled_actions with run_at = now + delay
+// and stop -- the cron route will pick it up when it's due, run it, and
+// then resume the chain from the next step."
 //
-// Ordering note: the workflow_runs row is created *before* the action
-// runs (optimistically marked 'success'), not after. That's because
-// send_message needs a workflow_run_id to stamp onto the simulated
-// message row it inserts, so something has to exist in workflow_runs
-// first. If the action then fails, we patch that same row's status to
-// 'failed' afterward instead of inserting a second log row.
-//
-// Delay handling: nothing in this app "waits" in real time -- there's no
-// setTimeout, no background worker, no long-running process. A
-// workflow.delay_hours > 0 just changes what happens right now, at
-// trigger time: instead of calling executeWorkflowAction immediately, we
-// insert a row into scheduled_actions with run_at set to now + the delay,
-// and log the workflow_runs row as 'scheduled' instead of 'success'
-// (visible on the Dashboard's "Pending Scheduled Actions" count). The
-// action itself only actually runs later, when the cron route in
-// app/api/cron/run-scheduled-actions/route.ts is invoked and finds this
-// row's run_at has passed -- see that file for the rest of the mechanism.
+// Backward compatibility: a workflow with NO rows in workflow_steps is
+// treated as a single implicit step built from its legacy actions[0] +
+// delay_hours, so pre-Section-5 workflows keep working unchanged.
+
+// Loads a workflow's steps, falling back to a synthesized single step for
+// legacy (pre-chain) workflows.
+async function loadSteps(db: SupabaseClient, workflow: Workflow): Promise<WorkflowStep[]> {
+  const { data } = await db
+    .from('workflow_steps')
+    .select('*')
+    .eq('workflow_id', workflow.id)
+    .order('step_order', { ascending: true });
+
+  const steps = (data ?? []) as WorkflowStep[];
+  if (steps.length > 0) return steps;
+
+  // Legacy fallback: one step from actions[0] + delay_hours.
+  const action = workflow.actions[0];
+  if (!action) return [];
+  return [
+    {
+      id: '',
+      workflow_id: workflow.id,
+      step_order: 0,
+      action,
+      delay_hours: workflow.delay_hours ?? 0,
+    },
+  ];
+}
+
+// The core chain runner. Walks steps starting at `startIndex`:
+//   - a step with delay_hours > 0 is QUEUED (scheduled_actions) and we stop
+//     here, returning 'scheduled' -- the cron resumes the chain later.
+//   - a step with no delay RUNS now; on success we continue to the next
+//     step, on failure we stop the whole chain and return 'failed'.
+// Each step that runs (or is queued) gets its own workflow_runs row, so the
+// dashboard's run history shows the chain progressing step by step.
+async function processChain(
+  db: SupabaseClient,
+  contactId: string,
+  workflowId: string,
+  steps: WorkflowStep[],
+  startIndex: number
+): Promise<'success' | 'failed' | 'scheduled'> {
+  for (let i = startIndex; i < steps.length; i++) {
+    const step = steps[i];
+
+    // Log the run row up front (send_message needs its id to stamp the
+    // message it inserts). Status is optimistic and patched on failure.
+    const initialStatus = step.delay_hours > 0 ? 'scheduled' : 'success';
+    const { data: runRow, error: runErr } = await db
+      .from('workflow_runs')
+      .insert({ workflow_id: workflowId, contact_id: contactId, status: initialStatus })
+      .select('id')
+      .single();
+    if (runErr || !runRow) {
+      console.error('Failed to create workflow_runs row:', runErr);
+      return 'failed';
+    }
+
+    if (step.delay_hours > 0) {
+      // Queue this step and stop; the cron will run it and resume the chain.
+      const runAt = new Date(Date.now() + step.delay_hours * 60 * 60 * 1000).toISOString();
+      const { error: scheduleError } = await db.from('scheduled_actions').insert({
+        workflow_id: workflowId,
+        contact_id: contactId,
+        workflow_run_id: runRow.id,
+        action: step.action,
+        run_at: runAt,
+        status: 'pending',
+        step_order: step.step_order,
+      });
+      if (scheduleError) {
+        console.error('Failed to schedule step:', scheduleError);
+        await db.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
+        return 'failed';
+      }
+      return 'scheduled';
+    }
+
+    // Immediate step: run it now.
+    try {
+      await executeWorkflowAction(db, contactId, step.action, runRow.id);
+    } catch (err) {
+      console.error('Workflow step failed:', err);
+      await db.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
+      // Stop the whole chain on a failed step.
+      return 'failed';
+    }
+    // Success -> loop continues to the next step.
+  }
+
+  // Reached the end with everything run immediately.
+  return 'success';
+}
+
+// Entry point: run a workflow (as a chain) against a contact. Returns
+// 'scheduled' if the chain paused on a delayed step, 'success' if it ran to
+// completion now, 'failed' if a step errored.
 export async function runWorkflow(
   db: SupabaseClient,
   contactId: string,
   workflow: Workflow
 ): Promise<'success' | 'failed' | 'scheduled'> {
-  const delayHours = workflow.delay_hours ?? 0;
-
-  if (delayHours > 0) {
-    return scheduleWorkflowAction(db, contactId, workflow, delayHours);
-  }
-
-  const { data: runRow, error: runInsertError } = await db
-    .from('workflow_runs')
-    .insert({ workflow_id: workflow.id, contact_id: contactId, status: 'success' })
-    .select('id')
-    .single();
-
-  if (runInsertError || !runRow) {
-    console.error('Failed to create workflow_runs row:', runInsertError);
+  const steps = await loadSteps(db, workflow);
+  if (steps.length === 0) {
+    // Nothing to do -- log a failed run so it's visible rather than silent.
+    await db
+      .from('workflow_runs')
+      .insert({ workflow_id: workflow.id, contact_id: contactId, status: 'failed' });
     return 'failed';
   }
-
-  let status: 'success' | 'failed' = 'success';
-  try {
-    const action = workflow.actions[0];
-    if (!action) throw new Error('Workflow has no actions defined');
-    await executeWorkflowAction(db, contactId, action, runRow.id);
-  } catch (err) {
-    console.error('Workflow run failed:', err);
-    status = 'failed';
-  }
-
-  // Only touch the row if the action actually failed -- it was already
-  // inserted as 'success' above, so there's nothing to do on the happy path.
-  if (status === 'failed') {
-    const { error: updateError } = await db
-      .from('workflow_runs')
-      .update({ status: 'failed' })
-      .eq('id', runRow.id);
-    if (updateError) console.error('Failed to update workflow_runs status:', updateError);
-  }
-
-  return status;
+  return processChain(db, contactId, workflow.id, steps, 0);
 }
 
-// Queues a workflow's action into scheduled_actions instead of running it
-// now. Logs a workflow_runs row with status 'scheduled' first (same
-// "create the log row before doing the work" ordering as the immediate
-// path above) so the scheduled_actions row has a workflow_run_id to point
-// back to, and so the run shows up immediately as pending rather than
-// only appearing once the cron job eventually processes it.
-async function scheduleWorkflowAction(
+// Resumes a chain from a given step index -- called by the cron route after
+// it finishes a queued step, to run/schedule whatever comes next. Loads the
+// workflow's steps fresh (the cron only has the workflow_id). A no-op if
+// there are no more steps.
+export async function continueWorkflowChain(
   db: SupabaseClient,
   contactId: string,
-  workflow: Workflow,
-  delayHours: number
-): Promise<'scheduled' | 'failed'> {
-  const { data: runRow, error: runInsertError } = await db
-    .from('workflow_runs')
-    .insert({ workflow_id: workflow.id, contact_id: contactId, status: 'scheduled' })
-    .select('id')
-    .single();
-
-  if (runInsertError || !runRow) {
-    console.error('Failed to create workflow_runs row:', runInsertError);
-    return 'failed';
-  }
-
-  const action = workflow.actions[0];
-  if (!action) {
-    console.error('Workflow has no actions defined');
-    await db.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
-    return 'failed';
-  }
-
-  const runAt = new Date(Date.now() + delayHours * 60 * 60 * 1000).toISOString();
-
-  const { error: scheduleError } = await db.from('scheduled_actions').insert({
-    workflow_id: workflow.id,
-    contact_id: contactId,
-    workflow_run_id: runRow.id,
-    action,
-    run_at: runAt,
-    status: 'pending',
-  });
-
-  if (scheduleError) {
-    console.error('Failed to schedule action:', scheduleError);
-    await db.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
-    return 'failed';
-  }
-
-  return 'scheduled';
+  workflowId: string,
+  fromStepOrder: number
+): Promise<void> {
+  const { data } = await db
+    .from('workflow_steps')
+    .select('*')
+    .eq('workflow_id', workflowId)
+    .order('step_order', { ascending: true });
+  const steps = (data ?? []) as WorkflowStep[];
+  if (fromStepOrder >= steps.length) return; // chain finished
+  await processChain(db, contactId, workflowId, steps, fromStepOrder);
 }
 
 // ---------------------------------------------------------------------------

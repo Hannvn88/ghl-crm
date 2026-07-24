@@ -34,7 +34,7 @@
 // ever visits in a browser.
 import { NextResponse } from 'next/server';
 import { createSupabaseAdmin } from '@/lib/supabase/admin';
-import { executeWorkflowAction } from '@/lib/workflows';
+import { executeWorkflowAction, continueWorkflowChain } from '@/lib/workflows';
 import type { ScheduledAction } from '@/lib/types';
 
 // Same reasoning as every other data-fetching route in this app: without
@@ -90,6 +90,22 @@ export async function GET(request: Request) {
           .eq('id', row.workflow_run_id);
       }
       completed++;
+
+      // Multi-step chains (Section 5): now that this queued step is done,
+      // resume the workflow from the next step. continueWorkflowChain runs
+      // any immediately-following steps and re-queues the next delayed one.
+      // step_order is null for legacy single-action scheduled rows, which
+      // have nothing to continue.
+      // Loose != null so a legacy row (or one created before the
+      // step_order column existed) is also skipped rather than continued.
+      if (row.step_order != null) {
+        await continueWorkflowChain(
+          supabase,
+          row.contact_id,
+          row.workflow_id,
+          row.step_order + 1
+        );
+      }
     } catch (err) {
       console.error(`Scheduled action ${row.id} failed:`, err);
       await supabase.from('scheduled_actions').update({ status: 'failed' }).eq('id', row.id);

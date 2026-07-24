@@ -16,9 +16,11 @@ export const dynamic = 'force-dynamic';
 export default async function WorkflowsPage() {
   const supabase = await createSupabaseServer();
 
+  // Embed each workflow's chain steps (Section 5) so the board can show the
+  // full sequence, not just a single action.
   const { data: workflows, error } = await supabase
     .from('workflows')
-    .select('*')
+    .select('*, workflow_steps(id, workflow_id, step_order, action, delay_hours)')
     .order('created_at', { ascending: false });
   if (error) throw error;
 

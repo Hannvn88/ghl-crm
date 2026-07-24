@@ -1,8 +1,8 @@
 // app/(app)/workflows/WorkflowsBoard.tsx
-// Client component: renders the workflow list and the"New Workflow" form.
-// This needs"use client" because it uses React state (useState) for the
-// form fields and the modal's open/closed state — Server Components can't
-// use hooks.
+// Client component: renders the workflow list and the "New Workflow" form.
+// As of Section 5 a workflow is a CHAIN of steps (each an action + a delay
+// before it runs), stored in the workflow_steps table. This form lets you
+// build that chain; the list shows it. Needs "use client" for the form state.
 "use client";
 
 import { useState } from 'react';
@@ -10,7 +10,14 @@ import { supabaseBrowser as supabase } from '@/lib/supabase/client';
 import type { Workflow, WorkflowAction } from '@/lib/types';
 import Modal from '@/app/components/Modal';
 import { useAuth } from '@/app/components/AuthProvider';
-import { WorkflowIcon as WorkflowIconLucide, CheckCircle2, Circle } from 'lucide-react';
+import {
+  WorkflowIcon as WorkflowIconLucide,
+  CheckCircle2,
+  Circle,
+  Plus,
+  Trash2,
+  Clock,
+} from 'lucide-react';
 
 interface WorkflowsBoardProps {
   workflows: Workflow[];
@@ -18,14 +25,57 @@ interface WorkflowsBoardProps {
 
 type ActionType = WorkflowAction['type'];
 
-// Renders a one-line human-readable summary of an action for the list
-// table. Each action type has a different shape (see WorkflowAction in
-// lib/types.ts), so this can't just read a common".value" field.
+// One row of the form's step builder. Kept as strings (delayHours) so the
+// input can be empty; converted to real values on save.
+interface StepForm {
+  actionType: ActionType;
+  actionValue: string; // add_tag / move_stage
+  channel: 'sms' | 'email'; // send_message
+  message: string; // send_message
+  delayHours: string; // wait BEFORE this step ('' or 0 = immediate)
+}
+
+const emptyStep = (): StepForm => ({
+  actionType: 'add_tag',
+  actionValue: '',
+  channel: 'sms',
+  message: '',
+  delayHours: '',
+});
+
+// Turn a form step into the WorkflowAction JSON stored on the workflow.
+function toAction(s: StepForm): WorkflowAction {
+  return s.actionType === 'send_message'
+    ? { type: 'send_message', channel: s.channel, message: s.message }
+    : { type: s.actionType, value: s.actionValue };
+}
+
+// '' / 0 / negative -> 0 (immediate). Otherwise the number of hours to wait.
+function parseDelay(str: string): number {
+  const n = Number(str);
+  return str.trim() === '' || !Number.isFinite(n) || n <= 0 ? 0 : n;
+}
+
+// One-line description of a single action.
 function describeAction(a: WorkflowAction): string {
   if (a.type === 'add_tag') return `Add Tag: ${a.value}`;
   if (a.type === 'move_stage') return `Move Stage: ${a.value}`;
   const preview = a.message.length > 40 ? `${a.message.slice(0, 40)}…` : a.message;
   return `Send ${a.channel === 'sms' ? 'SMS' : 'Email'}: ${preview}`;
+}
+
+// Build the ordered list of {delay, action} lines for a workflow's chain.
+// Prefers the real workflow_steps; falls back to the legacy single
+// action + delay_hours for pre-Section-5 workflows that have no steps.
+function describeChain(w: Workflow): { delay: number; text: string }[] {
+  const steps = w.workflow_steps ?? [];
+  if (steps.length > 0) {
+    return [...steps]
+      .sort((a, b) => a.step_order - b.step_order)
+      .map((s) => ({ delay: s.delay_hours, text: describeAction(s.action) }));
+  }
+  // Legacy fallback.
+  return (w.actions ?? []).map((a) => ({ delay: w.delay_hours ?? 0, text: describeAction(a) }));
 }
 
 export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
@@ -41,62 +91,79 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
     | 'appointment_booked'
     | 'appointment_no_show'
   >('tag_added');
-  const [actionType, setActionType] = useState<ActionType>('add_tag');
-  // Shared by add_tag/move_stage (the label just changes based on actionType).
-  const [actionValue, setActionValue] = useState('');
-  // Only used by send_message.
-  const [channel, setChannel] = useState<'sms' | 'email'>('sms');
-  const [message, setMessage] = useState('');
-  // Kept as a string (not a number) so the field can be genuinely empty
-  // -- "" means "no delay set" (same as 0), rather than defaulting to a
-  // literal 0 the moment the input renders.
-  const [delayHours, setDelayHours] = useState('');
+  // The chain being built. Starts with one step; the user can add more.
+  const [steps, setSteps] = useState<StepForm[]>([emptyStep()]);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
+  const updateStep = (i: number, patch: Partial<StepForm>) =>
+    setSteps((prev) => prev.map((s, idx) => (idx === i ? { ...s, ...patch } : s)));
+  const addStep = () => setSteps((prev) => [...prev, emptyStep()]);
+  const removeStep = (i: number) =>
+    setSteps((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== i) : prev));
+
+  const resetForm = () => {
+    setName('');
+    setTriggerType('tag_added');
+    setSteps([emptyStep()]);
+    setErrorMsg('');
+  };
+
+  // Valid when named and every step has its required value.
   const canSave =
     name.trim() !== '' &&
-    (actionType === 'send_message' ? message.trim() !== '' : actionValue.trim() !== '');
+    steps.every((s) =>
+      s.actionType === 'send_message' ? s.message.trim() !== '' : s.actionValue.trim() !== ''
+    );
 
-  // Build the single action as JSON and insert a new workflow row.
-  // trigger_config is left as an empty object for now -- none of the
-  // trigger types need extra config yet, they're just matched by
-  // trigger_type (see lib/workflows.ts's runTriggeredWorkflows).
   const handleCreate = async () => {
     setSubmitting(true);
     setErrorMsg('');
 
-    const action: WorkflowAction =
-      actionType === 'send_message'
-        ? { type: 'send_message', channel, message }
-        : { type: actionType, value: actionValue };
+    const actions = steps.map(toAction);
 
-    // Empty/0/negative all mean "no delay" -- null, matching the
-    // original (pre-delay) behavior of running the action immediately.
-    // See lib/workflows.ts's runWorkflow for how a positive value here
-    // changes what happens at trigger time.
-    const parsedDelay = Number(delayHours);
-    const delay_hours = delayHours.trim() === '' || !Number.isFinite(parsedDelay) || parsedDelay <= 0
-      ? null
-      : parsedDelay;
+    // 1) Insert the workflow row. actions holds every step's action (for
+    //    display + backward-compat readers); delay_hours is null because
+    //    per-step delays now live on workflow_steps.
+    const { data: created, error: wfError } = await supabase
+      .from('workflows')
+      .insert({
+        name,
+        trigger_type: triggerType,
+        trigger_config: {},
+        actions,
+        is_active: true,
+        delay_hours: null,
+      })
+      .select('id')
+      .single();
 
-    const { error } = await supabase.from('workflows').insert({
-      name,
-      trigger_type: triggerType,
-      trigger_config: {},
-      actions: [action],
-      is_active: true,
-      delay_hours,
-    });
-
-    if (error) {
-      console.error('Failed to create workflow:', error);
+    if (wfError || !created) {
+      console.error('Failed to create workflow:', wfError);
       setErrorMsg('Failed to create workflow.');
-    } else {
-      setShowForm(false);
-      // Simple refresh so the new workflow shows up in the list.
-      window.location.reload();
+      setSubmitting(false);
+      return;
     }
+
+    // 2) Insert the chain steps in one batch.
+    const stepRows = steps.map((s, i) => ({
+      workflow_id: created.id,
+      step_order: i,
+      action: toAction(s),
+      delay_hours: parseDelay(s.delayHours),
+    }));
+    const { error: stepsError } = await supabase.from('workflow_steps').insert(stepRows);
+
+    if (stepsError) {
+      console.error('Failed to create workflow steps:', stepsError);
+      setErrorMsg('Workflow created but its steps failed to save.');
+      setSubmitting(false);
+      return;
+    }
+
+    setShowForm(false);
+    resetForm();
+    window.location.reload();
     setSubmitting(false);
   };
 
@@ -108,13 +175,16 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
             Workflows
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Automations that run when a trigger fires, or when you run them manually.
+            Multi-step automations that run when a trigger fires, or when you run them manually.
           </p>
         </div>
         {canEdit && (
           <button
             className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
-            onClick={() => setShowForm(true)}
+            onClick={() => {
+              resetForm();
+              setShowForm(true);
+            }}
           >
             New Workflow
           </button>
@@ -127,7 +197,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
             <WorkflowIconLucide className="w-8 h-8 text-gray-300 mb-3" />
             <p className="text-sm font-medium text-black">No workflows yet</p>
             <p className="text-sm text-gray-500 mt-1">
-              Create one to automate a tag, a stage move, or a message.
+              Create one to automate a tag, a stage move, or a sequence of messages.
             </p>
           </div>
         ) : (
@@ -141,10 +211,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                   Trigger
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Action
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Delay
+                  Steps
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Status
@@ -152,42 +219,57 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {workflows.map((w) => (
-                <tr key={w.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-black">
-                    {w.name}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {w.trigger_type}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-gray-600 max-w-xs truncate">
-                    {w.actions.map((a, i) => (
-                      <div key={i}>{describeAction(a)}</div>
-                    ))}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {w.delay_hours && w.delay_hours > 0 ? `${w.delay_hours}h later` : 'Immediate'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    {/* Active/Inactive differentiated by fill vs. outline +
-                        icon shape, not color. */}
-                    <span
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full ${
-                        w.is_active
-                          ? 'bg-black text-white'
-                          : 'bg-white text-gray-500 border border-dashed border-gray-300'
-                      }`}
-                    >
-                      {w.is_active ? (
-                        <CheckCircle2 className="w-3 h-3" />
-                      ) : (
-                        <Circle className="w-3 h-3" />
-                      )}
-                      {w.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {workflows.map((w) => {
+                const chain = describeChain(w);
+                return (
+                  <tr key={w.id} className="hover:bg-gray-50 align-top">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-black">
+                      {w.name}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                      {w.trigger_type}
+                    </td>
+                    {/* The chain, rendered as an ordered list of steps with
+                        their per-step delays. */}
+                    <td className="px-6 py-4 text-sm text-gray-600">
+                      <ol className="space-y-1">
+                        {chain.map((step, i) => (
+                          <li key={i} className="flex items-center gap-2">
+                            <span className="inline-flex items-center justify-center w-5 h-5 text-[10px] font-medium rounded-full border border-gray-300 text-gray-500 shrink-0">
+                              {i + 1}
+                            </span>
+                            {step.delay > 0 && (
+                              <span className="inline-flex items-center gap-1 text-xs text-gray-400">
+                                <Clock className="w-3 h-3" />
+                                {step.delay}h
+                              </span>
+                            )}
+                            <span>{step.text}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {/* Active/Inactive differentiated by fill vs. outline +
+                          icon shape, not color. */}
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full ${
+                          w.is_active
+                            ? 'bg-black text-white'
+                            : 'bg-white text-gray-500 border border-dashed border-gray-300'
+                        }`}
+                      >
+                        {w.is_active ? (
+                          <CheckCircle2 className="w-3 h-3" />
+                        ) : (
+                          <Circle className="w-3 h-3" />
+                        )}
+                        {w.is_active ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
@@ -209,17 +291,11 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
             <div>
               <label className="block text-sm font-medium text-gray-700">Trigger Type</label>
               {/* tag_added and stage_changed aren't wired to real events yet --
-                  those workflows only run when"Run Workflow" is clicked on a
-                  contact. The other three are real automatic triggers, each
-                  fired by runTriggeredWorkflows (lib/workflows.ts) from the
-                  point in the code where the real event happens:
-                    - form_submitted: app/intake/page.tsx, on form submit
-                    - appointment_booked: appointments/AppointmentsBoard.tsx,
-                      right after a new appointment is inserted
-                    - appointment_no_show: same file, when a booked
-                      appointment's status is changed to"no_show"
-                  Each one looks up active workflows matching its trigger_type
-                  and runs them the moment that event occurs. */}
+                  those workflows only run when "Run Workflow" is clicked on a
+                  contact. The other three are real automatic triggers fired by
+                  runTriggeredWorkflows (lib/workflows.ts): form_submitted
+                  (intake), appointment_booked / appointment_no_show
+                  (appointments board). */}
               <select
                 value={triggerType}
                 onChange={(e) =>
@@ -241,93 +317,120 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                 <option value="appointment_no_show">Appointment No-Show</option>
               </select>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700">Action Type</label>
-              <select
-                value={actionType}
-                onChange={(e) => setActionType(e.target.value as ActionType)}
-                className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
-              >
-                <option value="add_tag">Add Tag</option>
-                <option value="move_stage">Move Stage</option>
-                <option value="send_message">Send Message</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700">
-                Delay (hours)
-              </label>
-              {/* Optional -- empty or 0 means the action runs immediately
-                  when the trigger fires (today's behavior, unchanged).
-                  Anything greater queues it into scheduled_actions instead;
-                  see lib/workflows.ts's runWorkflow and
-                  app/api/cron/run-scheduled-actions/route.ts for the rest
-                  of that mechanism. */}
-              <input
-                type="number"
-                min={0}
-                step="any"
-                value={delayHours}
-                onChange={(e) => setDelayHours(e.target.value)}
-                placeholder="0 = run immediately"
-                className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
-              />
-            </div>
 
-            {actionType === 'send_message' ? (
-              // ---------------------------------------------------------
-              // send_message fields: a channel selector and a message
-              // body. The {{first_name}} placeholder isn't validated here
-              // -- it's just plain text the person typing the workflow
-              // knows about. The actual substitution happens in
-              // lib/workflows.ts's runWorkflow, right before the
-              // simulated message is saved, using the contact's real
-              // first_name looked up at run time.
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Channel</label>
-                  <select
-                    value={channel}
-                    onChange={(e) => setChannel(e.target.value as 'sms' | 'email')}
-                    className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
-                  >
-                    <option value="sms">SMS</option>
-                    <option value="email">Email</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700">Message</label>
-                  <textarea
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    required
-                    rows={4}
-                    placeholder="Hi {{first_name}}, thanks for reaching out..."
-                    className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
-                  />
-                  <p className="text-xs text-gray-400 mt-1">
-                    Use <code className="bg-gray-100 px-1 rounded">{'{{first_name}}'}</code> and
-                    it&apos;ll be swapped for the contact&apos;s real first name when this runs.
-                  </p>
-                </div>
-              </>
-            ) : (
-              <div>
-                <label className="block text-sm font-medium text-gray-700">
-                  {actionType === 'add_tag' ? 'Tag Name' : 'Stage Name'}
-                </label>
-                <input
-                  type="text"
-                  value={actionValue}
-                  onChange={(e) => setActionValue(e.target.value)}
-                  required
-                  placeholder={
-                    actionType === 'add_tag' ? 'e.g. follow-up-sent' : 'e.g. Closed Won'
-                  }
-                  className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
-                />
+            {/* ---- Step builder ---- */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Steps (run in order)
+              </label>
+              <div className="space-y-3">
+                {steps.map((s, i) => (
+                  <div key={i} className="border border-gray-200 rounded-lg p-3 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-gray-500">Step {i + 1}</span>
+                      {steps.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeStep(i)}
+                          className="text-gray-400 hover:text-black"
+                          aria-label={`Remove step ${i + 1}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Delay before this step. For the first step it's the
+                        wait after the trigger; for later steps it's the wait
+                        after the previous step completes. */}
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600">
+                        Wait before (hours)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="any"
+                        value={s.delayHours}
+                        onChange={(e) => updateStep(i, { delayHours: e.target.value })}
+                        placeholder="0 = immediately"
+                        className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600">Action</label>
+                      <select
+                        value={s.actionType}
+                        onChange={(e) =>
+                          updateStep(i, { actionType: e.target.value as ActionType })
+                        }
+                        className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                      >
+                        <option value="add_tag">Add Tag</option>
+                        <option value="move_stage">Move Stage</option>
+                        <option value="send_message">Send Message</option>
+                      </select>
+                    </div>
+
+                    {s.actionType === 'send_message' ? (
+                      <>
+                        <div>
+                          <label className="block text-xs font-medium text-gray-600">Channel</label>
+                          <select
+                            value={s.channel}
+                            onChange={(e) =>
+                              updateStep(i, { channel: e.target.value as 'sms' | 'email' })
+                            }
+                            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                          >
+                            <option value="sms">SMS</option>
+                            <option value="email">Email</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-gray-600">Message</label>
+                          <textarea
+                            value={s.message}
+                            onChange={(e) => updateStep(i, { message: e.target.value })}
+                            rows={3}
+                            placeholder="Hi {{first_name}}, ..."
+                            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                          />
+                          <p className="text-xs text-gray-400 mt-1">
+                            <code className="bg-gray-100 px-1 rounded">{'{{first_name}}'}</code> is
+                            swapped for the contact&apos;s first name at run time.
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600">
+                          {s.actionType === 'add_tag' ? 'Tag Name' : 'Stage Name'}
+                        </label>
+                        <input
+                          type="text"
+                          value={s.actionValue}
+                          onChange={(e) => updateStep(i, { actionValue: e.target.value })}
+                          placeholder={
+                            s.actionType === 'add_tag' ? 'e.g. follow-up-sent' : 'e.g. Closed Won'
+                          }
+                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
-            )}
+              <button
+                type="button"
+                onClick={addStep}
+                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Add step
+              </button>
+            </div>
 
             {errorMsg && <p className="text-sm text-gray-500">{errorMsg}</p>}
             <div className="flex justify-end space-x-2 mt-4">

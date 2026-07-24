@@ -38,6 +38,19 @@ export type SendMessageAction = {
 };
 export type WorkflowAction = AddTagAction | MoveStageAction | SendMessageAction;
 
+// One step in a multi-step workflow chain (Section 5). A workflow is now a
+// sequence of these: each step has an action and a delay_hours that is the
+// wait BEFORE that step runs (relative to the previous step completing, or
+// to the trigger for the first step). Stored in the workflow_steps table.
+// delay_hours 0 = run this step immediately after the previous one.
+export type WorkflowStep = {
+  id: string;
+  workflow_id: string;
+  step_order: number;
+  action: WorkflowAction;
+  delay_hours: number;
+};
+
 export type Workflow = {
   id: string;
   name: string;
@@ -45,11 +58,14 @@ export type Workflow = {
   trigger_config: unknown; // JSONB
   actions: WorkflowAction[];
   is_active: boolean;
-  // Null or 0 means "run immediately" -- the original, unchanged
-  // behavior. A positive number means the action is queued into
-  // scheduled_actions instead of running right away; see runWorkflow in
-  // lib/workflows.ts.
+  // Legacy single-action delay. Kept for backward compatibility: a
+  // workflow with no rows in workflow_steps still runs actions[0] with
+  // this delay (see runWorkflow). Workflows built with the multi-step form
+  // leave this null and use workflow_steps instead.
   delay_hours: number | null;
+  // Populated only when a query embeds the steps (e.g. the workflows list
+  // page). Undefined elsewhere.
+  workflow_steps?: WorkflowStep[];
   created_at: string;
 };
 
@@ -84,6 +100,11 @@ export type ScheduledAction = {
   action: WorkflowAction;
   run_at: string;
   status: 'pending' | 'completed' | 'failed';
+  // Which step of the workflow chain this queued action is (Section 5).
+  // After the cron runs this action, it continues the chain from
+  // step_order + 1. Null for legacy single-action scheduled rows created
+  // before multi-step chains existed -- those don't continue.
+  step_order: number | null;
   created_at: string;
 };
 
