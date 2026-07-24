@@ -21,17 +21,30 @@
 // props from a Server Component into a Client Component).
 import CrmNavbar from '@/app/components/ui/tubelight-navbar';
 import PageTransition from '@/app/components/PageTransition';
+import { AuthProvider } from '@/app/components/AuthProvider';
+import AuthStatus from '@/app/components/AuthStatus';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-full">
-      <CrmNavbar />
-      {/* pt-24 clears the floating navbar, which is position:fixed and
-          therefore doesn't push page content down on its own -- without
-          this, every page's heading would render underneath the pill. */}
-      <main className="pt-24">
-        <PageTransition>{children}</PageTransition>
-      </main>
-    </div>
+    // AuthProvider wraps everything so any client component inside the app
+    // can call useAuth() to decide whether to show edit controls. It's a
+    // client component wrapping server children, which is allowed (the
+    // children are passed through as a prop, still rendered on the server).
+    <AuthProvider>
+      <div className="min-h-full">
+        <CrmNavbar />
+        {/* Login/logout control, pinned top-right, clear of the centered
+            floating nav pill. */}
+        <div className="fixed top-4 right-4 z-50">
+          <AuthStatus />
+        </div>
+        {/* pt-24 clears the floating navbar, which is position:fixed and
+            therefore doesn't push page content down on its own -- without
+            this, every page's heading would render underneath the pill. */}
+        <main className="pt-24">
+          <PageTransition>{children}</PageTransition>
+        </main>
+      </div>
+    </AuthProvider>
   );
 }

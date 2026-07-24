@@ -6,8 +6,7 @@
 "use client";
 
 import { useState } from 'react';
-import { supabase } from '@/lib/supabase';
-import { runTriggeredWorkflows } from '@/lib/workflows';
+import { submitIntake } from './actions';
 
 export default function IntakePage() {
   const [firstName, setFirstName] = useState('');
@@ -23,31 +22,22 @@ export default function IntakePage() {
     setSubmitting(true);
     setErrorMsg('');
 
-    // Create the contact first. We ask Supabase to hand the new row back
-    // (.select().single()) because we need its id to run any workflow
-    // against it and to log the workflow_runs row.
-    const { data: newContact, error: insertError } = await supabase
-      .from('contacts')
-      .insert({ first_name: firstName, last_name: lastName, email, phone })
-      .select()
-      .single();
+    // The contact creation + form_submitted workflow firing now happens in
+    // a Server Action (./actions.ts) using the service-role client,
+    // because under RLS an anonymous browser visitor can't insert contacts
+    // directly. The action returns a simple ok/error result.
+    const result = await submitIntake({
+      first_name: firstName,
+      last_name: lastName,
+      email,
+      phone,
+    });
 
-    if (insertError || !newContact) {
-      console.error('Failed to create contact:', insertError);
-      setErrorMsg('Something went wrong submitting the form. Please try again.');
+    if (!result.ok) {
+      setErrorMsg(result.error ?? 'Something went wrong. Please try again.');
       setSubmitting(false);
       return;
     }
-
-    // Automatic trigger: this is the first place in the app where a
-    // workflow runs on its own instead of someone clicking "Run Workflow".
-    // runTriggeredWorkflows (lib/workflows.ts) finds every active workflow
-    // configured with trigger_type "form_submitted" and runs each one
-    // against the contact we just created via the same runWorkflow used
-    // by the manual button -- see lib/workflows.ts for the full
-    // explanation of how automatic triggers work. If none are active,
-    // this is a no-op and the contact is still created normally.
-    await runTriggeredWorkflows('form_submitted', newContact.id);
 
     setSubmitting(false);
     setSubmitted(true);

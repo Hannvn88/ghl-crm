@@ -115,3 +115,43 @@ export type Message = {
   workflow_run_id: string | null;
   sent_at: string;
 };
+
+// The set of activity kinds the timeline understands. Stored as a plain
+// text column with a CHECK constraint rather than a real Postgres enum --
+// that's the pattern the rest of this schema already uses (appointments.
+// status, workflow_runs.status), and it's easier to extend later (adding
+// a value is a CHECK change, not an ALTER TYPE). Functionally it's the
+// enum the spec asked for.
+export type ActivityType = 'note' | 'call' | 'email' | 'status_change' | 'appointment';
+
+// A row in the activities table -- the manual/automatic history entries
+// for a contact (notes a user typed, plus auto-logged "tag added" /
+// "stage moved" entries written by workflow actions in lib/workflows.ts).
+// created_by is free text (e.g. 'Workflow', or later a user's name) and
+// nullable for entries with no clear author yet.
+export type Activity = {
+  id: string;
+  contact_id: string;
+  activity_type: ActivityType;
+  content: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+// A normalized, source-agnostic entry for the contact timeline. The
+// timeline merges two different tables (activities and messages) that
+// don't share a schema, so both are mapped into this one shape before
+// being sorted into a single chronological feed. `kind` records which
+// table it came from so the UI can render the right icon/style;
+// `channel` is only set for messages, `activity_type` only for
+// activities.
+export type TimelineItem = {
+  id: string;
+  kind: 'activity' | 'message';
+  activity_type: ActivityType | null;
+  channel: 'sms' | 'email' | null;
+  content: string;
+  created_by: string | null;
+  // Unified timestamp: activities.created_at or messages.sent_at.
+  timestamp: string;
+};

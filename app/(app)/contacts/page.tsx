@@ -5,11 +5,13 @@
 "use client";
 export const dynamic = 'force-dynamic'; // Revalidate on each request
 
-import { supabase } from '@/lib/supabase';
+import { supabaseBrowser as supabase } from '@/lib/supabase/client';
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import type { Workflow, Message } from '@/lib/types';
 import { runWorkflow } from '@/lib/workflows';
 import Modal from '@/app/components/Modal';
+import { useAuth } from '@/app/components/AuthProvider';
 import { Users, Workflow as WorkflowIcon, MessageSquare, Smartphone, Mail } from 'lucide-react';
 
 // ---------------------------------------------------------------------------
@@ -77,6 +79,9 @@ function useWorkflows() {
 // app/intake/page.tsx.
 export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
   'use client';
+  // canEdit gates every mutating control on this page for read-only demo
+  // visitors (see AuthProvider). Messages is a read action, so it stays.
+  const { canEdit } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const workflows = useWorkflows();
   // Tracks which contact each modal is currently open for. null means closed.
@@ -94,12 +99,14 @@ export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
             Everyone in your CRM, and where each one stands.
           </p>
         </div>
-        <button
-          className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
-          onClick={() => setShowForm(true)}
-        >
-          New Contact
-        </button>
+        {canEdit && (
+          <button
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
+            onClick={() => setShowForm(true)}
+          >
+            New Contact
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
@@ -130,7 +137,10 @@ export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
               {contacts.map((c) => (
                 <tr key={c.id} className="hover:bg-gray-50">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-black">
-                    {c.first_name} {c.last_name}
+                    {/* Name links to the contact's detail view / timeline. */}
+                    <Link href={`/contacts/${c.id}`} className="hover:underline">
+                      {c.first_name} {c.last_name}
+                    </Link>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.email}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.phone}</td>
@@ -139,15 +149,17 @@ export const ClientPage = ({ contacts }: { contacts: Contact[] }) => {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
-                      <button
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                        disabled={workflows.length === 0}
-                        title={workflows.length === 0 ? 'No active workflows to run' : undefined}
-                        onClick={() => setRunWorkflowContact(c)}
-                      >
-                        <WorkflowIcon className="w-3.5 h-3.5" />
-                        Run Workflow
-                      </button>
+                      {canEdit && (
+                        <button
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                          disabled={workflows.length === 0}
+                          title={workflows.length === 0 ? 'No active workflows to run' : undefined}
+                          onClick={() => setRunWorkflowContact(c)}
+                        >
+                          <WorkflowIcon className="w-3.5 h-3.5" />
+                          Run Workflow
+                        </button>
+                      )}
                       <button
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
                         onClick={() => setMessagesContact(c)}
@@ -216,7 +228,7 @@ function RunWorkflowModal({
     const workflow = workflows.find((w) => w.id === selectedId);
     if (!workflow) return;
     setRunning(true);
-    const status = await runWorkflow(contact.id, workflow);
+    const status = await runWorkflow(supabase, contact.id, workflow);
     setResult(status);
     setRunning(false);
   };

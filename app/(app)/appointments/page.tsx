@@ -2,7 +2,7 @@
 // Server component: fetches all appointments (with the linked contact's
 // name) plus the full contact list, and hands both to the client board
 // below. Same server-fetch/client-render split as pipeline and workflows.
-import { supabase } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase/server';
 import AppointmentsBoard, { type ContactOption } from './AppointmentsBoard';
 import type { Appointment } from '@/lib/types';
 
@@ -12,6 +12,8 @@ import type { Appointment } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 export default async function AppointmentsPage() {
+  const supabase = await createSupabaseServer();
+
   // Fetch appointments with the linked contact's name, soonest first.
   const { data: appointments, error: appointmentsError } = await supabase
     .from('appointments')

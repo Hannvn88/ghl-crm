@@ -4,7 +4,8 @@
 "use client";
 
 import { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabaseBrowser as supabase } from '@/lib/supabase/client';
+import { useAuth } from '@/app/components/AuthProvider';
 import type { Stage, Deal } from '@/lib/types';
 
 // ---------- Props ----------
@@ -14,7 +15,9 @@ interface PipelineBoardProps {
 }
 
 export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
+  const { canEdit } = useAuth();
   const [dealList, setDealList] = useState<Deal[]>(deals);
+  // Read-only visitors can't select a card to reveal move controls.
   const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
 
   // Handle moving a deal to a new stage.
@@ -66,14 +69,17 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
                   stageDeals.map((deal) => (
                     <div
                       key={deal.id}
-                      className="bg-white rounded-lg border border-gray-200 shadow-sm p-3 cursor-pointer hover:border-black transition-colors"
-                      onClick={() => setSelectedDealId(deal.id)}
+                      className={`bg-white rounded-lg border border-gray-200 shadow-sm p-3 transition-colors ${
+                        canEdit ? 'cursor-pointer hover:border-black' : ''
+                      }`}
+                      // Only editors can select a card to reveal move controls.
+                      onClick={canEdit ? () => setSelectedDealId(deal.id) : undefined}
                     >
                       <div className="text-sm font-medium text-black">
                         {deal.contacts.first_name} {deal.contacts.last_name}
                       </div>
                       <div className="text-sm text-gray-500">${deal.value.toLocaleString()}</div>
-                      {selectedDealId === deal.id && (
+                      {canEdit && selectedDealId === deal.id && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {stages
                             .filter((s) => s.id !== stage.id)

@@ -11,8 +11,48 @@
 // This file also writes 'scheduled' now (see runWorkflow's delay branch
 // below) -- if inserts start failing with a constraint violation, that
 // constraint needs widening to include 'scheduled'.
-import { supabase } from '@/lib/supabase';
+//
+// Client injection: every exported function takes a Supabase client (`db`)
+// as its first argument instead of importing a single shared one. That's
+// because this module runs in three different security contexts now that
+// RLS is on, each needing a DIFFERENT client:
+//   - from client components (Run Workflow button, appointment triggers)
+//     -> the browser client, running as the logged-in owner
+//   - from the cron route (delayed actions) -> the service-role admin
+//     client, which bypasses RLS since there's no user session
+//   - from the public intake server action -> also the admin client, so
+//     an anonymous stranger's form submission can still create the
+//     contact + fire workflows despite being otherwise read-only
+// Passing the client in keeps this one implementation usable from all
+// three without ever hardcoding (or worse, bundling) the wrong one.
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Workflow, WorkflowAction } from '@/lib/types';
+
+// Best-effort insert of an activities row so a contact's timeline
+// (app/(app)/contacts/[id]) automatically reflects what workflows did to
+// them. Deliberately swallows its own errors: activity logging is
+// secondary bookkeeping, so a failure here must NOT mark the actual
+// workflow action as failed. activity_type is 'status_change' for the
+// tag/stage automations, created_by 'Workflow' so the timeline can show
+// the entry wasn't hand-typed.
+//
+// Note on send_message: we intentionally do NOT log an activity for sent
+// messages. The messages table is already merged into the timeline
+// directly (see app/(app)/contacts/[id]/page.tsx buildTimeline), so
+// logging an activity too would show every message twice.
+async function logActivity(db: SupabaseClient, contactId: string, content: string): Promise<void> {
+  try {
+    const { error } = await db.from('activities').insert({
+      contact_id: contactId,
+      activity_type: 'status_change',
+      content,
+      created_by: 'Workflow',
+    });
+    if (error) console.error('Failed to log activity:', error);
+  } catch (err) {
+    console.error('Failed to log activity:', err);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Executing a single action
@@ -29,6 +69,7 @@ import type { Workflow, WorkflowAction } from '@/lib/types';
 // (workflow_runs directly for the immediate path, or scheduled_actions +
 // workflow_runs for the delayed path).
 export async function executeWorkflowAction(
+  db: SupabaseClient,
   contactId: string,
   action: WorkflowAction,
   workflowRunId: string | null
@@ -37,7 +78,7 @@ export async function executeWorkflowAction(
     // contact_tags stores a tag_id foreign key, not the tag text, so
     // first resolve the name to an id -- same lookup pattern as
     // move_stage below, matched case-insensitively against tags.name.
-    const { data: existingTag, error: tagLookupError } = await supabase
+    const { data: existingTag, error: tagLookupError } = await db
       .from('tags')
       .select('id')
       .ilike('name', action.value)
@@ -48,7 +89,7 @@ export async function executeWorkflowAction(
 
     if (!tagId) {
       // No tag with that name yet -- create it and use the new id.
-      const { data: newTag, error: createTagError } = await supabase
+      const { data: newTag, error: createTagError } = await db
         .from('tags')
         .insert({ name: action.value })
         .select('id')
@@ -59,14 +100,27 @@ export async function executeWorkflowAction(
       tagId = newTag.id;
     }
 
-    const { error: contactTagError } = await supabase
+    // Upsert instead of insert: contact_tags has a (contact_id, tag_id)
+    // primary key, so a plain insert throws a unique-violation error the
+    // second time a workflow tries to add a tag the contact already has.
+    // "This contact already has this tag" isn't really a failure -- the
+    // desired end state (contact has the tag) is already true -- so this
+    // does nothing on conflict instead of erroring, and the run still
+    // counts as a success.
+    const { error: contactTagError } = await db
       .from('contact_tags')
-      .insert({ contact_id: contactId, tag_id: tagId });
+      .upsert(
+        { contact_id: contactId, tag_id: tagId },
+        { onConflict: 'contact_id,tag_id', ignoreDuplicates: true }
+      );
     if (contactTagError) throw contactTagError;
+
+    // Record the tag-add on the contact's timeline.
+    await logActivity(db, contactId, `Tag added: ${action.value}`);
   } else if (action.type === 'move_stage') {
     // The target value is free text entered on the workflow form, so we
     // match it against pipeline_stages.name to find the stage id.
-    const { data: stage, error: stageError } = await supabase
+    const { data: stage, error: stageError } = await db
       .from('pipeline_stages')
       .select('id')
       .eq('name', action.value)
@@ -77,7 +131,7 @@ export async function executeWorkflowAction(
 
     // A contact can have multiple deals; we move the most recently
     // created one since there's no "primary deal" concept yet.
-    const { data: deal, error: dealError } = await supabase
+    const { data: deal, error: dealError } = await db
       .from('deals')
       .select('id')
       .eq('contact_id', contactId)
@@ -88,11 +142,14 @@ export async function executeWorkflowAction(
       throw new Error('This contact has no deal to move');
     }
 
-    const { error: updateError } = await supabase
+    const { error: updateError } = await db
       .from('deals')
       .update({ stage_id: stage.id })
       .eq('id', deal.id);
     if (updateError) throw updateError;
+
+    // Record the stage-move on the contact's timeline.
+    await logActivity(db, contactId, `Moved to stage: ${action.value}`);
   } else if (action.type === 'send_message') {
     // Simulated send: there's no real Twilio/email provider wired up, so
     // "sending" a message just means inserting a row into the messages
@@ -104,7 +161,7 @@ export async function executeWorkflowAction(
     // contact's first name up here and substitute it in before saving, so
     // the stored message reads as a real, personalized message rather
     // than a template.
-    const { data: contact, error: contactError } = await supabase
+    const { data: contact, error: contactError } = await db
       .from('contacts')
       .select('first_name')
       .eq('id', contactId)
@@ -115,7 +172,7 @@ export async function executeWorkflowAction(
 
     const personalizedContent = action.message.replaceAll('{{first_name}}', contact.first_name);
 
-    const { error: messageError } = await supabase.from('messages').insert({
+    const { error: messageError } = await db.from('messages').insert({
       contact_id: contactId,
       channel: action.channel,
       content: personalizedContent,
@@ -151,16 +208,17 @@ export async function executeWorkflowAction(
 // app/api/cron/run-scheduled-actions/route.ts is invoked and finds this
 // row's run_at has passed -- see that file for the rest of the mechanism.
 export async function runWorkflow(
+  db: SupabaseClient,
   contactId: string,
   workflow: Workflow
 ): Promise<'success' | 'failed' | 'scheduled'> {
   const delayHours = workflow.delay_hours ?? 0;
 
   if (delayHours > 0) {
-    return scheduleWorkflowAction(contactId, workflow, delayHours);
+    return scheduleWorkflowAction(db, contactId, workflow, delayHours);
   }
 
-  const { data: runRow, error: runInsertError } = await supabase
+  const { data: runRow, error: runInsertError } = await db
     .from('workflow_runs')
     .insert({ workflow_id: workflow.id, contact_id: contactId, status: 'success' })
     .select('id')
@@ -175,7 +233,7 @@ export async function runWorkflow(
   try {
     const action = workflow.actions[0];
     if (!action) throw new Error('Workflow has no actions defined');
-    await executeWorkflowAction(contactId, action, runRow.id);
+    await executeWorkflowAction(db, contactId, action, runRow.id);
   } catch (err) {
     console.error('Workflow run failed:', err);
     status = 'failed';
@@ -184,7 +242,7 @@ export async function runWorkflow(
   // Only touch the row if the action actually failed -- it was already
   // inserted as 'success' above, so there's nothing to do on the happy path.
   if (status === 'failed') {
-    const { error: updateError } = await supabase
+    const { error: updateError } = await db
       .from('workflow_runs')
       .update({ status: 'failed' })
       .eq('id', runRow.id);
@@ -201,11 +259,12 @@ export async function runWorkflow(
 // back to, and so the run shows up immediately as pending rather than
 // only appearing once the cron job eventually processes it.
 async function scheduleWorkflowAction(
+  db: SupabaseClient,
   contactId: string,
   workflow: Workflow,
   delayHours: number
 ): Promise<'scheduled' | 'failed'> {
-  const { data: runRow, error: runInsertError } = await supabase
+  const { data: runRow, error: runInsertError } = await db
     .from('workflow_runs')
     .insert({ workflow_id: workflow.id, contact_id: contactId, status: 'scheduled' })
     .select('id')
@@ -219,13 +278,13 @@ async function scheduleWorkflowAction(
   const action = workflow.actions[0];
   if (!action) {
     console.error('Workflow has no actions defined');
-    await supabase.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
+    await db.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
     return 'failed';
   }
 
   const runAt = new Date(Date.now() + delayHours * 60 * 60 * 1000).toISOString();
 
-  const { error: scheduleError } = await supabase.from('scheduled_actions').insert({
+  const { error: scheduleError } = await db.from('scheduled_actions').insert({
     workflow_id: workflow.id,
     contact_id: contactId,
     workflow_run_id: runRow.id,
@@ -236,7 +295,7 @@ async function scheduleWorkflowAction(
 
   if (scheduleError) {
     console.error('Failed to schedule action:', scheduleError);
-    await supabase.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
+    await db.from('workflow_runs').update({ status: 'failed' }).eq('id', runRow.id);
     return 'failed';
   }
 
@@ -269,10 +328,11 @@ async function scheduleWorkflowAction(
 // app means calling this with a new trigger_type at the right spot --
 // nothing else to wire up.
 export async function runTriggeredWorkflows(
+  db: SupabaseClient,
   triggerType: string,
   contactId: string
 ): Promise<void> {
-  const { data: workflows, error } = await supabase
+  const { data: workflows, error } = await db
     .from('workflows')
     .select('*')
     .eq('trigger_type', triggerType)
@@ -289,6 +349,6 @@ export async function runTriggeredWorkflows(
   // There's no requirement that only one workflow use a given
   // trigger_type, so if several are active, run all of them.
   for (const workflow of (workflows as Workflow[]) ?? []) {
-    await runWorkflow(contactId, workflow);
+    await runWorkflow(db, contactId, workflow);
   }
 }

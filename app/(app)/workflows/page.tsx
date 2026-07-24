@@ -3,7 +3,7 @@
 // the client component below, which renders the list and the "New
 // Workflow" form. This mirrors the pattern used in app/pipeline/page.tsx
 // (server component fetches data, client component handles interactivity).
-import { supabase } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase/server';
 import WorkflowsBoard from './WorkflowsBoard';
 import type { Workflow } from '@/lib/types';
 
@@ -14,6 +14,8 @@ import type { Workflow } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 
 export default async function WorkflowsPage() {
+  const supabase = await createSupabaseServer();
+
   const { data: workflows, error } = await supabase
     .from('workflows')
     .select('*')

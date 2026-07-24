@@ -1,6 +1,6 @@
 // app/(app)/pipeline/page.tsx
 // Server component that fetches pipeline stages and deals from Supabase
-import { supabase } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase/server';
 import PipelineBoard from './PipelineBoard';
 import type { Stage, Deal } from '@/lib/types';
 
@@ -15,6 +15,8 @@ export const dynamic = 'force-dynamic';
 // In Next.js App Router, a page component can be an async function.
 // We fetch pipeline stages and deals here and pass them as props.
 export default async function PipelinePage() {
+  const supabase = await createSupabaseServer();
+
   // Fetch pipeline stages ordered by position.
   const { data: stages, error: stagesError } = await supabase
     .from('pipeline_stages')

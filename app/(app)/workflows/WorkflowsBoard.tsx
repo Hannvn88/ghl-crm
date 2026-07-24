@@ -6,9 +6,10 @@
 "use client";
 
 import { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabaseBrowser as supabase } from '@/lib/supabase/client';
 import type { Workflow, WorkflowAction } from '@/lib/types';
 import Modal from '@/app/components/Modal';
+import { useAuth } from '@/app/components/AuthProvider';
 import { WorkflowIcon as WorkflowIconLucide, CheckCircle2, Circle } from 'lucide-react';
 
 interface WorkflowsBoardProps {
@@ -28,6 +29,7 @@ function describeAction(a: WorkflowAction): string {
 }
 
 export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
+  const { canEdit } = useAuth();
   const [showForm, setShowForm] = useState(false);
 
   // ---------- New workflow form state ----------
@@ -109,12 +111,14 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
             Automations that run when a trigger fires, or when you run them manually.
           </p>
         </div>
-        <button
-          className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
-          onClick={() => setShowForm(true)}
-        >
-          New Workflow
-        </button>
+        {canEdit && (
+          <button
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
+            onClick={() => setShowForm(true)}
+          >
+            New Workflow
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">

@@ -6,10 +6,11 @@
 "use client";
 
 import { useState } from 'react';
-import { supabase } from '@/lib/supabase';
+import { supabaseBrowser as supabase } from '@/lib/supabase/client';
 import { runTriggeredWorkflows } from '@/lib/workflows';
 import type { Appointment } from '@/lib/types';
 import Modal from '@/app/components/Modal';
+import { useAuth } from '@/app/components/AuthProvider';
 import { Calendar, Clock, CheckCircle2, XCircle } from 'lucide-react';
 
 // Minimal shape needed for the contact-picker dropdown -- not the full
@@ -64,6 +65,7 @@ export default function AppointmentsBoard({
   // so status changes can update the row immediately without a full page
   // reload -- same approach PipelineBoard uses for moving deals between
   // stages.
+  const { canEdit } = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>(initialAppointments);
   const [showForm, setShowForm] = useState(false);
 
@@ -114,7 +116,7 @@ export default function AppointmentsBoard({
       // otherwise surface only as an unhandled promise rejection instead
       // of a clear, attributable log line.
       try {
-        await runTriggeredWorkflows('appointment_no_show', appointment.contact_id);
+        await runTriggeredWorkflows(supabase, 'appointment_no_show', appointment.contact_id);
       } catch (err) {
         console.error('appointment_no_show trigger failed:', err);
       }
@@ -130,12 +132,14 @@ export default function AppointmentsBoard({
           </h1>
           <p className="text-sm text-gray-500 mt-1">Book and track meetings with contacts.</p>
         </div>
-        <button
-          className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
-          onClick={() => setShowForm(true)}
-        >
-          New Appointment
-        </button>
+        {canEdit && (
+          <button
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
+            onClick={() => setShowForm(true)}
+          >
+            New Appointment
+          </button>
+        )}
       </div>
 
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
@@ -178,7 +182,7 @@ export default function AppointmentsBoard({
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <StatusBadge status={a.status} />
-                      {a.status === 'booked' && (
+                      {canEdit && a.status === 'booked' && (
                         <>
                           <button
                             className="px-2 py-1 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
@@ -263,7 +267,7 @@ function NewAppointmentModal({
     // for an active"appointment_booked" workflow and run it against this
     // contact -- same shared runTriggeredWorkflows helper the intake
     // form's form_submitted trigger and the no-show trigger above use.
-    await runTriggeredWorkflows('appointment_booked', contactId);
+    await runTriggeredWorkflows(supabase, 'appointment_booked', contactId);
 
     onCreated(newAppointment as Appointment);
     onClose();

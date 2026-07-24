@@ -33,7 +33,7 @@
 // GET request", without needing real user auth for a route no human
 // ever visits in a browser.
 import { NextResponse } from 'next/server';
-import { supabase } from '@/lib/supabase';
+import { createSupabaseAdmin } from '@/lib/supabase/admin';
 import { executeWorkflowAction } from '@/lib/workflows';
 import type { ScheduledAction } from '@/lib/types';
 
@@ -48,6 +48,12 @@ export async function GET(request: Request) {
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  // Service-role client: the cron runs unattended with no user session, so
+  // under RLS it would otherwise be the read-only `anon` role and couldn't
+  // execute any action. The admin client bypasses RLS, which is safe here
+  // because this route is already gated by the CRON_SECRET check above.
+  const supabase = createSupabaseAdmin();
 
   // "Due" means still pending and its run_at has already passed -- not
   // "run_at is today" or anything calendar-based. A once-daily cron means
@@ -74,7 +80,7 @@ export async function GET(request: Request) {
       // lib/workflows.ts's runWorkflow -- add_tag/move_stage/send_message
       // behave identically whether they ran the instant the trigger fired
       // or hours later from here.
-      await executeWorkflowAction(row.contact_id, row.action, row.workflow_run_id);
+      await executeWorkflowAction(supabase, row.contact_id, row.action, row.workflow_run_id);
 
       await supabase.from('scheduled_actions').update({ status: 'completed' }).eq('id', row.id);
       if (row.workflow_run_id) {

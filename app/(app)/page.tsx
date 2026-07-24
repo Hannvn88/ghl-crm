@@ -4,7 +4,7 @@
 // does). Pure Server Component: every number here comes from a Supabase
 // read with no client-side interactivity, so there's no"use client" and
 // no modal/form state to manage, unlike the other CRM pages.
-import { supabase } from '@/lib/supabase';
+import { createSupabaseServer } from '@/lib/supabase/server';
 import {
   Users,
   CircleDollarSign,
@@ -39,6 +39,10 @@ interface RecentRun {
 }
 
 export default async function DashboardPage() {
+  // Per-request server client -- runs under the current session (owner or
+  // read-only anon), so the dashboard's numbers respect RLS.
+  const supabase = await createSupabaseServer();
+
   const now = new Date();
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const startOfTomorrow = new Date(startOfToday.getTime() + 24 * 60 * 60 * 1000);
