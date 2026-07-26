@@ -50,8 +50,8 @@ const tooltipStyle = {
 // Small reusable card wrapper for each chart.
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5">
-      <h2 className="text-sm font-semibold text-black mb-4">{title}</h2>
+    <div className="bg-white rounded-lg shadow-soft p-5 sm:p-6">
+      <h2 className="text-sm font-medium text-black mb-4">{title}</h2>
       <div className="h-64">{children}</div>
     </div>
   );

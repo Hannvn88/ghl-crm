@@ -46,7 +46,7 @@ export default function IntakePage() {
   if (submitted) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-        <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-md text-center">
+        <div className="bg-white rounded-lg shadow-lg p-8 w-full max-w-md text-center">
           <h1 className="text-xl font-semibold text-gray-900 mb-2">Thanks!</h1>
           <p className="text-gray-600">We&apos;ll be in touch soon.</p>
         </div>
@@ -56,7 +56,7 @@ export default function IntakePage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="bg-white rounded-xl shadow-lg p-8 w-full max-w-md">
+      <div className="bg-white rounded-lg shadow-lg p-8 w-full max-w-md">
         <h1 className="text-xl font-semibold text-gray-900 mb-1">Get in touch</h1>
         <p className="text-sm text-gray-500 mb-6">
           Fill out the form below and we&apos;ll reach out shortly.
@@ -69,7 +69,7 @@ export default function IntakePage() {
               value={firstName}
               onChange={(e) => setFirstName(e.target.value)}
               required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+              className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
             />
           </div>
           <div>
@@ -79,7 +79,7 @@ export default function IntakePage() {
               value={lastName}
               onChange={(e) => setLastName(e.target.value)}
               required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+              className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
             />
           </div>
           <div>
@@ -89,7 +89,7 @@ export default function IntakePage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+              className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
             />
           </div>
           <div>
@@ -98,14 +98,14 @@ export default function IntakePage() {
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+              className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
             />
           </div>
           {errorMsg && <p className="text-sm text-gray-500 font-medium">{errorMsg}</p>}
           <button
             type="submit"
             disabled={submitting}
-            className="w-full px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
+            className="w-full px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
           >
             {submitting ? 'Submitting...' : 'Submit'}
           </button>

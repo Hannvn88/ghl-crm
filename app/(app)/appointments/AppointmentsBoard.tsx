@@ -124,17 +124,20 @@ export default function AppointmentsBoard({
   };
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
+    // Outer page padding/width now lives in appointments/page.tsx so the
+    // board can sit next to the Google Calendar sidebar in a two-column
+    // layout. This root is just the board's own content.
+    <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
             Appointments
           </h1>
           <p className="text-sm text-gray-500 mt-1">Book and track meetings with contacts.</p>
         </div>
         {canEdit && (
           <button
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 self-start sm:self-auto"
             onClick={() => setShowForm(true)}
           >
             New Appointment
@@ -142,7 +145,7 @@ export default function AppointmentsBoard({
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+      <div className="bg-white rounded-lg shadow-soft overflow-x-auto">
         {appointments.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
             <Calendar className="w-8 h-8 text-gray-300 mb-3" />
@@ -185,13 +188,13 @@ export default function AppointmentsBoard({
                       {canEdit && a.status === 'booked' && (
                         <>
                           <button
-                            className="px-2 py-1 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+                            className="px-2 py-1 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
                             onClick={() => handleMarkStatus(a, 'completed')}
                           >
                             Complete
                           </button>
                           <button
-                            className="px-2 py-1 text-xs font-medium text-gray-500 border border-dashed border-gray-300 rounded-md hover:bg-gray-50"
+                            className="px-2 py-1 text-xs font-medium text-gray-500 border border-dashed border-gray-300 rounded-lg hover:bg-gray-50"
                             onClick={() => handleMarkStatus(a, 'no_show')}
                           >
                             No-Show
@@ -282,7 +285,7 @@ function NewAppointmentModal({
           <select
             value={contactId}
             onChange={(e) => setContactId(e.target.value)}
-            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
           >
             {contacts.map((c) => (
               <option key={c.id} value={c.id}>
@@ -298,7 +301,7 @@ function NewAppointmentModal({
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
           />
         </div>
         <div>
@@ -308,7 +311,7 @@ function NewAppointmentModal({
             value={endTime}
             onChange={(e) => setEndTime(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
           />
         </div>
         {errorMsg && <p className="text-sm text-gray-500">{errorMsg}</p>}
@@ -316,7 +319,7 @@ function NewAppointmentModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-md hover:bg-gray-50"
+            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50"
           >
             Cancel
           </button>
@@ -324,7 +327,7 @@ function NewAppointmentModal({
             type="button"
             onClick={handleCreate}
             disabled={submitting || !contactId || !startTime || !endTime}
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
           >
             {submitting ? 'Saving...' : 'Save'}
           </button>

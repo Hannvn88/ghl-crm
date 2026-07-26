@@ -111,7 +111,7 @@ export default async function DashboardPage() {
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
           Dashboard
         </h1>
         <p className="text-sm text-gray-500 mt-1">
@@ -150,9 +150,9 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-white rounded-xl border border-gray-200 shadow-sm">
+        <section className="bg-white rounded-lg shadow-soft">
           <div className="px-5 py-4 border-b border-gray-200">
-            <h2 className="text-sm font-semibold text-black">Today&apos;s Appointments</h2>
+            <h2 className="text-sm font-medium text-black">Today&apos;s Appointments</h2>
           </div>
           {todaysAppointments.length === 0 ? (
             <EmptyState message="Nothing on the calendar for today." />
@@ -175,9 +175,9 @@ export default async function DashboardPage() {
           )}
         </section>
 
-        <section className="bg-white rounded-xl border border-gray-200 shadow-sm">
+        <section className="bg-white rounded-lg shadow-soft">
           <div className="px-5 py-4 border-b border-gray-200">
-            <h2 className="text-sm font-semibold text-black">Recent Workflow Runs</h2>
+            <h2 className="text-sm font-medium text-black">Recent Workflow Runs</h2>
           </div>
           {recentRuns.length === 0 ? (
             <EmptyState message="No workflows have run yet." />
@@ -217,14 +217,14 @@ function StatCard({
   sub?: string;
 }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5">
+    <div className="bg-white rounded-lg shadow-soft p-5 sm:p-6">
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs font-medium uppercase tracking-wide text-gray-500">
           {label}
         </span>
         <Icon className="w-4 h-4 text-gray-400 shrink-0" />
       </div>
-      <div className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">{value}</div>
+      <div className="text-2xl sm:text-3xl font-bold text-black tracking-tight">{value}</div>
       {sub && <div className="text-xs text-gray-500 mt-1">{sub}</div>}
     </div>
   );

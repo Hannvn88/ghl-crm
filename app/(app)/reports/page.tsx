@@ -104,7 +104,7 @@ export default async function ReportsPage() {
   return (
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">Reports</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">Reports</h1>
         <p className="text-sm text-gray-500 mt-1">
           Lead flow, pipeline distribution, messaging, and conversion at a glance.
         </p>

@@ -114,14 +114,14 @@ export default function Timeline({ contactId, initialItems }: TimelineProps) {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm">
+    <div className="bg-white rounded-lg shadow-soft">
       {/* Header row with the "+ Note" toggle */}
       <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-        <h2 className="text-sm font-semibold text-black">Activity Timeline</h2>
+        <h2 className="text-sm font-medium text-black">Activity Timeline</h2>
         {canEdit && !showForm && (
           <button
             onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
           >
             <Plus className="w-3.5 h-3.5" />
             Note
@@ -138,7 +138,7 @@ export default function Timeline({ contactId, initialItems }: TimelineProps) {
             rows={3}
             autoFocus
             placeholder="Add a note about this contact..."
-            className="block w-full border border-gray-300 rounded-md p-2 text-sm"
+            className="block w-full border border-gray-300 rounded-lg p-2 text-sm"
           />
           {errorMsg && <p className="text-sm text-gray-500 mt-1">{errorMsg}</p>}
           <div className="flex justify-end gap-2 mt-2">
@@ -148,14 +148,14 @@ export default function Timeline({ contactId, initialItems }: TimelineProps) {
                 setNote('');
                 setErrorMsg('');
               }}
-              className="px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-white"
+              className="px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-white"
             >
               Cancel
             </button>
             <button
               onClick={handleAddNote}
               disabled={saving || note.trim() === ''}
-              className="px-3 py-1.5 text-xs font-medium bg-black text-white rounded-md hover:bg-gray-800 disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-medium bg-black text-white rounded-lg hover:bg-gray-800 disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save Note'}
             </button>

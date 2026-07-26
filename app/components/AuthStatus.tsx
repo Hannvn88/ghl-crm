@@ -22,7 +22,7 @@ export default function AuthStatus() {
     return (
       <Link
         href="/login"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
       >
         <LogIn className="w-3.5 h-3.5" />
         Log in
@@ -41,7 +41,7 @@ export default function AuthStatus() {
       <span className="text-xs text-gray-500 capitalize hidden sm:inline">{role}</span>
       <button
         onClick={handleLogout}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
       >
         <LogOut className="w-3.5 h-3.5" />
         Log out

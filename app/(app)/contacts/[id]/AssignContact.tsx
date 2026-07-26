@@ -46,7 +46,7 @@ export default function AssignContact({
         value={assignee}
         onChange={(e) => handleChange(e.target.value)}
         disabled={saving}
-        className="border border-gray-300 rounded-md p-1.5 text-xs disabled:opacity-50"
+        className="border border-gray-300 rounded-lg p-1.5 text-xs disabled:opacity-50"
       >
         <option value="">Unassigned</option>
         {users.map((u) => (

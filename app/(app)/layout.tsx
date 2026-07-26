@@ -23,6 +23,7 @@ import CrmNavbar from '@/app/components/ui/tubelight-navbar';
 import PageTransition from '@/app/components/PageTransition';
 import { AuthProvider } from '@/app/components/AuthProvider';
 import AuthStatus from '@/app/components/AuthStatus';
+import Assistant from '@/app/components/Assistant';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -44,6 +45,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <main className="pt-24">
           <PageTransition>{children}</PageTransition>
         </main>
+        {/* Floating AI assistant -- renders only for logged-in users
+            (it checks useAuth internally). */}
+        <Assistant />
       </div>
     </AuthProvider>
   );

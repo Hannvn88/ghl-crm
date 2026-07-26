@@ -171,7 +171,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
             Workflows
           </h1>
           <p className="text-sm text-gray-500 mt-1">
@@ -180,7 +180,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
         </div>
         {canEdit && (
           <button
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 self-start sm:self-auto"
             onClick={() => {
               resetForm();
               setShowForm(true);
@@ -191,7 +191,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
         )}
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+      <div className="bg-white rounded-lg shadow-soft overflow-x-auto">
         {workflows.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
             <WorkflowIconLucide className="w-8 h-8 text-gray-300 mb-3" />
@@ -285,7 +285,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
               />
             </div>
             <div>
@@ -308,7 +308,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                       | 'appointment_no_show'
                   )
                 }
-                className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
               >
                 <option value="tag_added">Tag Added</option>
                 <option value="stage_changed">Stage Changed</option>
@@ -354,7 +354,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                         value={s.delayHours}
                         onChange={(e) => updateStep(i, { delayHours: e.target.value })}
                         placeholder="0 = immediately"
-                        className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
                       />
                     </div>
 
@@ -365,7 +365,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                         onChange={(e) =>
                           updateStep(i, { actionType: e.target.value as ActionType })
                         }
-                        className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                        className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
                       >
                         <option value="add_tag">Add Tag</option>
                         <option value="move_stage">Move Stage</option>
@@ -382,7 +382,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                             onChange={(e) =>
                               updateStep(i, { channel: e.target.value as 'sms' | 'email' })
                             }
-                            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
                           >
                             <option value="sms">SMS</option>
                             <option value="email">Email</option>
@@ -395,7 +395,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                             onChange={(e) => updateStep(i, { message: e.target.value })}
                             rows={3}
                             placeholder="Hi {{first_name}}, ..."
-                            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
                           />
                           <p className="text-xs text-gray-400 mt-1">
                             <code className="bg-gray-100 px-1 rounded">{'{{first_name}}'}</code> is
@@ -415,7 +415,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                           placeholder={
                             s.actionType === 'add_tag' ? 'e.g. follow-up-sent' : 'e.g. Closed Won'
                           }
-                          className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+                          className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
                         />
                       </div>
                     )}
@@ -425,7 +425,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
               <button
                 type="button"
                 onClick={addStep}
-                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+                className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add step
@@ -437,7 +437,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
               <button
                 type="button"
                 onClick={() => setShowForm(false)}
-                className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-md hover:bg-gray-50"
+                className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50"
               >
                 Cancel
               </button>
@@ -445,7 +445,7 @@ export default function WorkflowsBoard({ workflows }: WorkflowsBoardProps) {
                 type="button"
                 onClick={handleCreate}
                 disabled={submitting || !canSave}
-                className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
+                className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
               >
                 {submitting ? 'Saving...' : 'Save'}
               </button>

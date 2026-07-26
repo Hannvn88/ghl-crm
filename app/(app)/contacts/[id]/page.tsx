@@ -133,10 +133,10 @@ export default async function ContactDetailPage({
       </Link>
 
       {/* Contact header card */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-6">
+      <div className="bg-white rounded-lg shadow-soft p-6 mb-6">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
               {c.first_name} {c.last_name}
             </h1>
             <div className="mt-3 flex flex-col sm:flex-row sm:gap-6 gap-1 text-sm text-gray-600">

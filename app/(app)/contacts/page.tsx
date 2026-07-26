@@ -269,7 +269,7 @@ export const ClientPage = () => {
     <div className="p-4 sm:p-8 max-w-6xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
             Contacts
           </h1>
           <p className="text-sm text-gray-500 mt-1">
@@ -278,7 +278,7 @@ export const ClientPage = () => {
         </div>
         {canEdit && (
           <button
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 self-start sm:self-auto"
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 self-start sm:self-auto"
             onClick={() => setShowForm(true)}
           >
             New Contact
@@ -295,13 +295,13 @@ export const ClientPage = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, email, or phone..."
-            className="w-full border border-gray-300 rounded-md pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+            className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
           />
         </div>
         <select
           value={tagFilter}
           onChange={(e) => setTagFilter(e.target.value)}
-          className="border border-gray-300 rounded-md px-3 py-2 text-sm"
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
         >
           <option value="">All tags</option>
           {tags.map((t) => (
@@ -313,7 +313,7 @@ export const ClientPage = () => {
         <select
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
-          className="border border-gray-300 rounded-md px-3 py-2 text-sm"
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
         >
           <option value="">All stages</option>
           {stages.map((s) => (
@@ -334,7 +334,7 @@ export const ClientPage = () => {
             <select
               value={bulkTagId}
               onChange={(e) => setBulkTagId(e.target.value)}
-              className="border border-gray-300 rounded-md px-3 py-1.5 text-sm"
+              className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm"
             >
               <option value="">Choose a tag...</option>
               {tags.map((t) => (
@@ -346,14 +346,14 @@ export const ClientPage = () => {
             <button
               onClick={applyBulkTag}
               disabled={applying || bulkTagId === ''}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-black text-white rounded-md hover:bg-gray-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-black text-white rounded-lg hover:bg-gray-800 disabled:opacity-50"
             >
               <TagIcon className="w-3.5 h-3.5" />
               {applying ? 'Applying...' : 'Apply tag'}
             </button>
             <button
               onClick={() => setSelectedIds(new Set())}
-              className="px-3 py-1.5 text-sm font-medium text-black border border-gray-300 rounded-md hover:bg-white"
+              className="px-3 py-1.5 text-sm font-medium text-black border border-gray-300 rounded-lg hover:bg-white"
             >
               Clear
             </button>
@@ -361,7 +361,7 @@ export const ClientPage = () => {
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">
+      <div className="bg-white rounded-lg shadow-soft overflow-x-auto">
         {contacts.length === 0 ? (
           <EmptyState />
         ) : (
@@ -451,7 +451,7 @@ export const ClientPage = () => {
                       <div className="flex items-center gap-2">
                         {canEdit && (
                           <button
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
                             disabled={workflows.length === 0}
                             title={workflows.length === 0 ? 'No active workflows to run' : undefined}
                             onClick={() => setRunWorkflowContact(c)}
@@ -461,7 +461,7 @@ export const ClientPage = () => {
                           </button>
                         )}
                         <button
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
                           onClick={() => setMessagesContact(c)}
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
@@ -542,7 +542,7 @@ function RunWorkflowModal({
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
           >
             {workflows.map((w) => (
               <option key={w.id} value={w.id}>
@@ -566,7 +566,7 @@ function RunWorkflowModal({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-md hover:bg-gray-50"
+            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50"
           >
             Close
           </button>
@@ -574,7 +574,7 @@ function RunWorkflowModal({
             type="button"
             onClick={handleRun}
             disabled={running || !selectedId}
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
           >
             {running ? 'Running...' : 'Run'}
           </button>
@@ -699,7 +699,7 @@ function AddContactForm({ onClose }: { onClose: () => void }) {
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
           />
         </div>
         <div>
@@ -709,7 +709,7 @@ function AddContactForm({ onClose }: { onClose: () => void }) {
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
           />
         </div>
         <div>
@@ -719,7 +719,7 @@ function AddContactForm({ onClose }: { onClose: () => void }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
           />
         </div>
         <div>
@@ -728,7 +728,7 @@ function AddContactForm({ onClose }: { onClose: () => void }) {
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="mt-1 block w-full border border-gray-300 rounded-md p-2 text-sm"
+            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
           />
         </div>
         {errorMsg && <p className="text-sm text-gray-500">{errorMsg}</p>}
@@ -736,14 +736,14 @@ function AddContactForm({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-md hover:bg-gray-50"
+            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-md hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
           >
             {submitting ? 'Saving...' : 'Save'}
           </button>

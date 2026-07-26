@@ -4,6 +4,7 @@
 // below. Same server-fetch/client-render split as pipeline and workflows.
 import { createSupabaseServer } from '@/lib/supabase/server';
 import AppointmentsBoard, { type ContactOption } from './AppointmentsBoard';
+import GoogleCalendarSidebar from './GoogleCalendarSidebar';
 import type { Appointment } from '@/lib/types';
 
 // Same fix as the pipeline/workflows pages: without this, Next.js can
@@ -30,9 +31,21 @@ export default async function AppointmentsPage() {
   if (contactsError) throw contactsError;
 
   return (
-    <AppointmentsBoard
-      appointments={appointments as Appointment[]}
-      contacts={(contacts as ContactOption[]) ?? []}
-    />
+    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
+      {/* Two columns on large screens: the CRM appointment board and, to
+          its right, the read-only Google Calendar sidebar (clearly labeled
+          as a separate, external source). Stacks on mobile. */}
+      <div className="flex flex-col lg:flex-row gap-6">
+        <div className="flex-1 min-w-0">
+          <AppointmentsBoard
+            appointments={appointments as Appointment[]}
+            contacts={(contacts as ContactOption[]) ?? []}
+          />
+        </div>
+        <div className="lg:w-72 shrink-0">
+          <GoogleCalendarSidebar />
+        </div>
+      </div>
+    </div>
   );
 }

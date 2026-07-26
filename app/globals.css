@@ -16,11 +16,59 @@
    black/white/greyscale UI with no dark theme, so --background/
    --foreground should never flip based on the OS/browser color-scheme
    preference. (app/layout.tsx's <body> also sets bg-white/text-gray-900
-   explicitly as a second line of defense, since a Tailwind utility class
-   already wins over the plain `body {}` rule below regardless.) */
+   explicitly as a second line of defense.) */
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* One body font for the whole app: the loaded Geist Sans. This was
+     previously hardcoded to Arial, which silently overrode the nicer
+     variable font Next.js loads -- switching to Geist is the single
+     biggest step-up in the polish pass. Headings and body all use this
+     one family; hierarchy comes from weight/size, not a second font. */
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* --- Premium surface treatment -------------------------------------------
+   Soft, layered box-shadow used on elevated cards/modals INSTEAD of a hard
+   1px border. Two stacked shadows -- a tight contact shadow plus a wide,
+   very soft one -- read as depth without a visible outline, which is what
+   makes a surface feel calmer and more expensive than a bordered card. */
+.shadow-soft {
+  box-shadow:
+    0 1px 2px rgba(17, 17, 17, 0.04),
+    0 8px 24px -12px rgba(17, 17, 17, 0.12);
+}
+
+/* Opt-in hover treatment for INTERACTIVE cards (e.g. pipeline deal cards):
+   a slightly stronger shadow plus a 1px lift. Static info cards don't use
+   this -- restraint over motion. */
+.hover-lift {
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.hover-lift:hover {
+  box-shadow:
+    0 2px 4px rgba(17, 17, 17, 0.05),
+    0 14px 32px -12px rgba(17, 17, 17, 0.16);
+  transform: translateY(-1px);
+}
+
+/* --- Global hover transitions --------------------------------------------
+   Smooth every interactive state change (button fills, link colors, table
+   row highlights) so nothing snaps. Scoped to the elements that actually
+   have hover states rather than a blanket `* { transition }`, which would
+   fight framer-motion on the nav. */
+button,
+a,
+select,
+input,
+textarea {
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.2s ease;
+}
+tbody tr {
+  transition: background-color 0.15s ease;
 }

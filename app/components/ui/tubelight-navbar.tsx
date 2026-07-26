@@ -41,6 +41,7 @@ import {
   Workflow as WorkflowIcon,
   Calendar,
   BarChart3,
+  Settings,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -94,9 +95,14 @@ export function TubelightNavbar({ items }: TubelightNavbarProps) {
           white, and a white glow effect only reads as "glowing" against
           a dark surface. Everything here is still strictly
           black/white/gray: the capsule, the glow, the active-tab text. */}
+      {/* Tightened, more refined pill: slightly more inner padding (px-1.5),
+          a hairline white border, and a soft black shadow. Inactive items
+          get a barely-there hover fill (white/5) in addition to the text
+          brightening, so the hover feels intentional rather than just a
+          color flip. */}
       <div
         ref={containerRef}
-        className="relative flex items-center gap-1 bg-black/90 border border-white/10 backdrop-blur-lg py-1 px-1 rounded-full shadow-lg shadow-black/30"
+        className="relative flex items-center gap-0.5 bg-black/90 border border-white/10 backdrop-blur-lg p-1.5 rounded-full shadow-lg shadow-black/30"
       >
         {items.map((item) => {
           const isActive = item.name === activeItem.name;
@@ -108,11 +114,11 @@ export function TubelightNavbar({ items }: TubelightNavbarProps) {
               ref={(el) => {
                 itemRefs.current[item.name] = el;
               }}
-              className={`relative flex items-center gap-2 text-sm px-4 py-2 rounded-full transition-colors ${
-                isActive ? 'text-white' : 'text-gray-400 hover:text-white'
+              className={`relative flex items-center gap-2 text-sm px-3.5 py-1.5 rounded-full transition-colors duration-200 ${
+                isActive ? 'text-white' : 'text-gray-400 hover:text-white hover:bg-white/5'
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" />
+              <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2.25 : 2} />
               <span className="hidden sm:inline">{item.name}</span>
             </Link>
           );
@@ -159,6 +165,7 @@ const CRM_NAV_ITEMS: TubelightNavItem[] = [
   { name: 'Workflows', url: '/workflows', icon: WorkflowIcon },
   { name: 'Appointments', url: '/appointments', icon: Calendar },
   { name: 'Reports', url: '/reports', icon: BarChart3 },
+  { name: 'Settings', url: '/settings', icon: Settings },
 ];
 
 export default function CrmNavbar() {

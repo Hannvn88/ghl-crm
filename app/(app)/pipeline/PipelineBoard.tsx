@@ -48,7 +48,7 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
     // sensible"stacked card" reflow anyway.
     <div className="p-4 sm:p-8">
       <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-semibold text-black tracking-tight">Pipeline</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">Pipeline</h1>
         <p className="text-sm text-gray-500 mt-1">Track deals as they move through each stage.</p>
       </div>
       <div className="flex gap-4 overflow-x-auto pb-2">
@@ -57,7 +57,7 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
           return (
             <div
               key={stage.id}
-              className="bg-gray-50 rounded-xl border border-gray-200 p-3 w-64 shrink-0"
+              className="bg-gray-50 rounded-lg border border-gray-200 p-3 w-64 shrink-0"
             >
               <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3 px-1">
                 {stage.name} <span className="text-gray-400">({stageDeals.length})</span>
@@ -69,8 +69,11 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
                   stageDeals.map((deal) => (
                     <div
                       key={deal.id}
-                      className={`bg-white rounded-lg border border-gray-200 shadow-sm p-3 transition-colors ${
-                        canEdit ? 'cursor-pointer hover:border-black' : ''
+                      // Interactive deal cards get the shared hover-lift
+                      // (subtle shadow + 1px rise) instead of the old
+                      // hard-border-on-hover, matching the soft-shadow system.
+                      className={`bg-white rounded-lg shadow-soft p-3 ${
+                        canEdit ? 'cursor-pointer hover-lift' : ''
                       }`}
                       // Only editors can select a card to reveal move controls.
                       onClick={canEdit ? () => setSelectedDealId(deal.id) : undefined}
@@ -86,7 +89,7 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
                             .map((s) => (
                               <button
                                 key={s.id}
-                                className="px-2 py-1 text-xs font-medium text-black border border-gray-300 rounded-md hover:bg-gray-50"
+                                className="px-2 py-1 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   moveDeal(deal.id, s.id);
