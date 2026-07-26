@@ -192,14 +192,21 @@ async function executeTool(
       const full = String(args.name ?? '').trim();
       if (!full) return 'A name is required to create a contact.';
       const [first, ...rest] = full.split(' ');
-      const { error } = await db.from('contacts').insert({
-        first_name: first,
-        last_name: rest.join(' '),
-        email: String(args.email ?? ''),
-        phone: String(args.phone ?? ''),
-      });
-      if (error) return `Could not create the contact: ${error.message}`;
-      return `Created contact "${full}".`;
+      // Return the new row's id so the model can chain follow-up actions
+      // (e.g. add_tag) on THIS contact by contact_id, instead of trying to
+      // look the name up again.
+      const { data, error } = await db
+        .from('contacts')
+        .insert({
+          first_name: first,
+          last_name: rest.join(' '),
+          email: String(args.email ?? ''),
+          phone: String(args.phone ?? ''),
+        })
+        .select('id')
+        .single();
+      if (error || !data) return `Could not create the contact: ${error?.message ?? 'unknown error'}`;
+      return `Created contact "${full}" (id: ${data.id}). Use this id as contact_id for any follow-up actions on this contact.`;
     }
 
     if (name === 'book_appointment') {
@@ -332,19 +339,52 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const history: ChatMessage[] = Array.isArray(body?.messages) ? body.messages : [];
 
-  // System prompt: give the model today's date (so it can resolve "Friday"),
-  // and the rules about clarifying ambiguous contacts + confirming actions.
+  // System prompt: the rules the model must follow when deciding whether to
+  // call a tool, ask a question, or chain tools. The two worked examples at
+  // the end are load-bearing -- they show (A) asking for missing info
+  // instead of guessing, and (B) chaining create_contact -> add_tag by id
+  // for a compound request. Today's date is included so relative dates like
+  // "Friday" can be resolved.
   const today = new Date().toISOString().slice(0, 10);
   const systemPrompt: ChatMessage = {
     role: 'system',
-    content:
+    content: [
       `You are a helpful CRM assistant. You can create contacts, book appointments, add tags, ` +
-      `move deals between pipeline stages, and create workflows using the provided tools. ` +
-      `Today's date is ${today}. Resolve relative dates (e.g. "Friday") to YYYY-MM-DD yourself and ` +
-      `pass times as 24-hour HH:MM. If a tool reports that a contact name is ambiguous or missing, ` +
-      `ask the user a clarifying question instead of guessing. After a tool succeeds, confirm what ` +
-      `you did in one short, friendly sentence. Keep replies concise. If a required detail is ` +
-      `missing, ask for it rather than inventing it.`,
+        `move deals between pipeline stages, and create workflows using the provided tools. ` +
+        `Today's date is ${today}.`,
+      ``,
+      `RULES:`,
+      `1. NEVER invent or guess missing required information. If the user's request is missing ` +
+        `something a tool requires (for example a new contact with no name given, or an add_tag ` +
+        `with no tag), do NOT call any tool. Instead, ask the user a short clarifying question and ` +
+        `wait for their reply.`,
+      `2. Never use a placeholder value such as "John Doe", "unknown", or "example@example.com". ` +
+        `If you don't have a real value the user actually provided, ask for it.`,
+      `3. For a compound request about a NEW contact (e.g. "add a new contact named Alex Turner and ` +
+        `tag him as hot lead"), call create_contact FIRST and, in that same turn, call NOTHING ` +
+        `else -- you do not yet know the new contact's id. Wait for create_contact's result, which ` +
+        `contains the real id, THEN in the next turn call the follow-up tool (e.g. add_tag) with ` +
+        `that contact_id. Never pass a made-up id such as "result_of_create_contact" or "new_id" -- ` +
+        `only ever use an id returned by a tool. Do NOT look the contact up by name in this case; ` +
+        `it was just created and its id comes from create_contact's result.`,
+      `4. Only use contact_name lookup when the user refers to a contact that ALREADY exists.`,
+      `5. If a tool result says a contact is ambiguous ("multiple contacts match...") or not found, ` +
+        `ask the user which contact they mean. Do not guess.`,
+      `6. Resolve relative dates (e.g. "Friday") to YYYY-MM-DD yourself; pass times as 24-hour HH:MM.`,
+      `7. After the action(s) succeed, confirm what you did in one short, friendly sentence. Keep ` +
+        `replies concise.`,
+      ``,
+      `EXAMPLE A -- missing info, ask instead of calling a tool:`,
+      `User: "Create a new contact."`,
+      `Assistant: "Sure -- what's the contact's name?"  (no tool call)`,
+      ``,
+      `EXAMPLE B -- compound request on a new contact, chain create_contact then add_tag by id:`,
+      `User: "Add a new contact named Alex Turner, email alex@test.com, and tag him as hot lead."`,
+      `Assistant: (calls create_contact with name "Alex Turner", email "alex@test.com")`,
+      `Tool result: 'Created contact "Alex Turner" (id: abc-123). Use this id...'`,
+      `Assistant: (calls add_tag with contact_id "abc-123", tag_name "hot lead")`,
+      `Assistant: "Added Alex Turner and tagged them as hot lead."`,
+    ].join('\n'),
   };
 
   const messages: ChatMessage[] = [systemPrompt, ...history];
