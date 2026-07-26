@@ -18,14 +18,19 @@ export default function AuthStatus() {
   // Avoid flashing the wrong control during the initial auth resolve.
   if (loading) return null;
 
+  // On mobile the control sits just below the nav pill (see the app layout),
+  // so it's kept compact: icon-only below `md`, with the text label only
+  // appearing on wider screens. bg-white keeps the chip opaque against any
+  // content behind it.
   if (!canEdit) {
     return (
       <Link
         href="/login"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
+        aria-label="Log in"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3 text-xs font-medium text-black bg-white border border-gray-300 rounded-lg hover:bg-gray-50 shadow-sm"
       >
         <LogIn className="w-3.5 h-3.5" />
-        Log in
+        <span className="hidden md:inline">Log in</span>
       </Link>
     );
   }
@@ -38,13 +43,15 @@ export default function AuthStatus() {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-xs text-gray-500 capitalize hidden sm:inline">{role}</span>
+      {/* Role label only on desktop, where there's room. */}
+      <span className="text-xs text-gray-500 capitalize hidden md:inline">{role}</span>
       <button
         onClick={handleLogout}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
+        aria-label="Log out"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3 text-xs font-medium text-black bg-white border border-gray-300 rounded-lg hover:bg-gray-50 shadow-sm"
       >
         <LogOut className="w-3.5 h-3.5" />
-        Log out
+        <span className="hidden md:inline">Log out</span>
       </button>
     </div>
   );

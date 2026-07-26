@@ -34,15 +34,22 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     <AuthProvider>
       <div className="min-h-full">
         <CrmNavbar />
-        {/* Login/logout control, pinned top-right, clear of the centered
-            floating nav pill. */}
-        <div className="fixed top-4 right-4 z-50">
+        {/* Login/logout control.
+            Mobile (< md): the centered nav pill is ~330px wide at phone
+            widths (375-428px), leaving no room for a button beside it on
+            the same row. So we STACK -- the auth control drops to `top-16`,
+            just below the pill (which ends ~56px), on the right. Its own
+            bottom sits ~94px, which the `pt-28` on <main> clears.
+            Desktop (>= md): back to the classic top-4 top-right corner,
+            where the wide viewport leaves plenty of room beside the pill. */}
+        <div className="fixed top-16 right-4 z-50 md:top-4">
           <AuthStatus />
         </div>
-        {/* pt-24 clears the floating navbar, which is position:fixed and
-            therefore doesn't push page content down on its own -- without
-            this, every page's heading would render underneath the pill. */}
-        <main className="pt-24">
+        {/* Top padding clears the fixed nav (and, on mobile, the stacked
+            auth control below it): pt-28 (~112px) on phones where auth sits
+            at ~64-94px; pt-24 (~96px) on md+ where auth returns to the top
+            corner and only the pill needs clearing. */}
+        <main className="pt-28 md:pt-24">
           <PageTransition>{children}</PageTransition>
         </main>
         {/* Floating AI assistant -- renders only for logged-in users
