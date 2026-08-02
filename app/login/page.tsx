@@ -40,41 +40,42 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-white px-4">
-      <div className="bg-white rounded-lg shadow-soft p-8 w-full max-w-sm">
-        <h1 className="text-xl font-semibold text-black mb-1">Log in</h1>
-        <p className="text-sm text-gray-500 mb-6">Sign in to manage the CRM.</p>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#fafafa] px-4">
+      <div className="text-[15px] font-bold tracking-[-0.01em] text-black mb-5">CRM</div>
+      <div className="rounded-[14px] shadow-soft p-8 w-full max-w-sm">
+        <h1 className="text-[22px] font-bold text-black tracking-[-0.01em] mb-1">Log in</h1>
+        <p className="text-sm text-black/50 mb-6">Sign in to manage the CRM.</p>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700">Email</label>
+            <label className="block text-[13px] font-medium text-black/70 mb-0.5">Email</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+              className="mt-1 block w-full bg-white border border-black/10 rounded-[10px] p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/80 focus:border-transparent"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700">Password</label>
+            <label className="block text-[13px] font-medium text-black/70 mb-0.5">Password</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+              className="mt-1 block w-full bg-white border border-black/10 rounded-[10px] p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/80 focus:border-transparent"
             />
           </div>
-          {errorMsg && <p className="text-sm text-gray-500 font-medium">{errorMsg}</p>}
+          {errorMsg && <p className="text-sm text-black/50 font-medium">{errorMsg}</p>}
           <button
             type="submit"
             disabled={submitting}
-            className="w-full px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
+            className="w-full px-4 py-2.5 bg-black text-white text-[13px] font-medium rounded-full hover:bg-black/85 disabled:opacity-50"
           >
             {submitting ? 'Signing in...' : 'Log in'}
           </button>
         </form>
-        <Link href="/" className="block text-center text-xs text-gray-400 hover:text-black mt-4">
+        <Link href="/" className="block text-center text-xs text-black/40 hover:text-black mt-4">
           Continue browsing as a guest (read-only)
         </Link>
       </div>

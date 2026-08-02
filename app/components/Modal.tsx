@@ -33,15 +33,15 @@ export default function Modal({
     // instead of relying on DOM-order tie-breaking at an equal z-index.
     <div className="fixed inset-0 z-[60] bg-black/60 flex md:items-center md:justify-center">
       <div
-        className={`bg-white w-full h-full md:h-auto md:max-h-[85vh] md:rounded-lg md:shadow-2xl flex flex-col ${widthClassName}`}
+        className={`bg-white w-full h-full md:h-auto md:max-h-[85vh] md:rounded-[16px] md:shadow-2xl flex flex-col ${widthClassName}`}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-black/[0.06] shrink-0">
           <h2 className="text-lg font-semibold text-black">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-black"
+            className="p-1.5 rounded-lg text-black/50 hover:bg-black/[0.04] hover:text-black"
           >
             <X className="w-5 h-5" />
           </button>

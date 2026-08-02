@@ -41,12 +41,12 @@ export default function AssignContact({
 
   return (
     <div className="flex items-center gap-2">
-      <label className="text-xs font-medium text-gray-500">Assigned to</label>
+      <label className="text-xs font-medium text-black/50">Assigned to</label>
       <select
         value={assignee}
         onChange={(e) => handleChange(e.target.value)}
         disabled={saving}
-        className="border border-gray-300 rounded-lg p-1.5 text-xs disabled:opacity-50"
+        className="border border-black/10 rounded-[10px] p-1.5 text-xs disabled:opacity-50"
       >
         <option value="">Unassigned</option>
         {users.map((u) => (

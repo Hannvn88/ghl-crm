@@ -114,14 +114,14 @@ export default function Timeline({ contactId, initialItems }: TimelineProps) {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-soft">
+    <div className="bg-white rounded-[14px] shadow-soft">
       {/* Header row with the "+ Note" toggle */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-black/[0.06]">
         <h2 className="text-sm font-medium text-black">Activity Timeline</h2>
         {canEdit && !showForm && (
           <button
             onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-black/10 rounded-full hover:bg-black/[0.03]"
           >
             <Plus className="w-3.5 h-3.5" />
             Note
@@ -131,16 +131,16 @@ export default function Timeline({ contactId, initialItems }: TimelineProps) {
 
       {/* Inline add-note form (shown only when toggled) */}
       {showForm && (
-        <div className="px-5 py-4 border-b border-gray-200 bg-gray-50">
+        <div className="px-5 py-4 border-b border-black/[0.06] bg-black/[0.02]">
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={3}
             autoFocus
             placeholder="Add a note about this contact..."
-            className="block w-full border border-gray-300 rounded-lg p-2 text-sm"
+            className="block w-full border border-black/10 rounded-[10px] p-2 text-sm"
           />
-          {errorMsg && <p className="text-sm text-gray-500 mt-1">{errorMsg}</p>}
+          {errorMsg && <p className="text-sm text-black/50 mt-1">{errorMsg}</p>}
           <div className="flex justify-end gap-2 mt-2">
             <button
               onClick={() => {
@@ -148,14 +148,14 @@ export default function Timeline({ contactId, initialItems }: TimelineProps) {
                 setNote('');
                 setErrorMsg('');
               }}
-              className="px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-white"
+              className="px-3 py-1.5 text-xs font-medium text-black border border-black/10 rounded-full hover:bg-white"
             >
               Cancel
             </button>
             <button
               onClick={handleAddNote}
               disabled={saving || note.trim() === ''}
-              className="px-3 py-1.5 text-xs font-medium bg-black text-white rounded-lg hover:bg-gray-800 disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-medium bg-black text-white rounded-full hover:bg-black/85 disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save Note'}
             </button>
@@ -165,31 +165,31 @@ export default function Timeline({ contactId, initialItems }: TimelineProps) {
 
       {/* The feed itself */}
       {items.length === 0 ? (
-        <p className="px-5 py-10 text-sm text-gray-400 text-center">
+        <p className="px-5 py-10 text-sm text-black/40 text-center">
           No activity yet. Add a note, or run a workflow against this contact.
         </p>
       ) : (
-        <ul className="divide-y divide-gray-100">
+        <ul className="divide-y divide-black/[0.06]">
           {items.map((item) => {
             const Icon = iconFor(item);
             return (
               <li key={item.id} className="flex gap-3 px-5 py-4">
                 {/* Icon bubble -- greyscale, no color */}
-                <div className="shrink-0 w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center bg-white">
-                  <Icon className="w-4 h-4 text-gray-600" />
+                <div className="shrink-0 w-8 h-8 rounded-full border border-black/[0.06] flex items-center justify-center bg-white">
+                  <Icon className="w-4 h-4 text-black/60" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-medium text-black">{labelFor(item)}</span>
-                    <span className="text-xs text-gray-400 shrink-0">
+                    <span className="text-xs text-black/40 shrink-0">
                       {new Date(item.timestamp).toLocaleString()}
                     </span>
                   </div>
-                  <p className="text-sm text-gray-600 mt-0.5 whitespace-pre-wrap break-words">
+                  <p className="text-sm text-black/60 mt-0.5 whitespace-pre-wrap break-words">
                     {item.content}
                   </p>
                   {item.created_by && (
-                    <p className="text-xs text-gray-400 mt-1">by {item.created_by}</p>
+                    <p className="text-xs text-black/40 mt-1">by {item.created_by}</p>
                   )}
                 </div>
               </li>

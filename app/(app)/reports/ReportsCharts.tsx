@@ -50,7 +50,7 @@ const tooltipStyle = {
 // Small reusable card wrapper for each chart.
 function ChartCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="bg-white rounded-lg shadow-soft p-5 sm:p-6">
+    <div className="bg-white rounded-[14px] shadow-soft p-5 sm:p-6">
       <h2 className="text-sm font-medium text-black mb-4">{title}</h2>
       <div className="h-64">{children}</div>
     </div>
@@ -123,7 +123,7 @@ export default function ReportsCharts({
           <div className="text-5xl font-semibold text-black tracking-tight">
             {conversionRate}%
           </div>
-          <p className="text-sm text-gray-500 mt-2">
+          <p className="text-sm text-black/50 mt-2">
             {convertedCount} of {totalContacts} contacts reached
             {finalStageName ? ` "${finalStageName}"` : ' the final stage'}
           </p>

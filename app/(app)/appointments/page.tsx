@@ -31,7 +31,7 @@ export default async function AppointmentsPage() {
   if (contactsError) throw contactsError;
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
+    <div className="mx-auto max-w-[1160px] px-6 sm:px-10 py-8">
       {/* Two columns on large screens: the CRM appointment board and, to
           its right, the read-only Google Calendar sidebar (clearly labeled
           as a separate, external source). Stacks on mobile. */}

@@ -115,7 +115,7 @@ export function TubelightNavbar({ items }: TubelightNavbarProps) {
                 itemRefs.current[item.name] = el;
               }}
               className={`relative flex items-center gap-2 text-sm px-3.5 py-1.5 rounded-full transition-colors duration-200 ${
-                isActive ? 'text-white' : 'text-gray-400 hover:text-white hover:bg-white/5'
+                isActive ? 'text-white' : 'text-black/40 hover:text-white hover:bg-white/5'
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2.25 : 2} />

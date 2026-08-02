@@ -43,14 +43,14 @@ function StatusBadge({ status }: { status: Appointment['status'] }) {
   }
   if (status === 'no_show') {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-white text-gray-500 border border-dashed border-gray-300">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-white text-black/50 border border-dashed border-black/10">
         <XCircle className="w-3 h-3" />
         No-Show
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-white text-gray-600 border border-gray-300">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-white text-black/60 border border-black/10">
       <Clock className="w-3 h-3" />
       Booked
     </span>
@@ -130,14 +130,14 @@ export default function AppointmentsBoard({
     <div>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
+          <h1 className="text-[26px] font-bold text-black tracking-[-0.01em] leading-tight">
             Appointments
           </h1>
-          <p className="text-sm text-gray-500 mt-1">Book and track meetings with contacts.</p>
+          <p className="text-sm text-black/50 mt-1">Book and track meetings with contacts.</p>
         </div>
         {canEdit && (
           <button
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 self-start sm:self-auto"
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-full hover:bg-black/85 self-start sm:self-auto"
             onClick={() => setShowForm(true)}
           >
             New Appointment
@@ -145,41 +145,41 @@ export default function AppointmentsBoard({
         )}
       </div>
 
-      <div className="bg-white rounded-lg shadow-soft overflow-x-auto">
+      <div className="bg-white rounded-[14px] shadow-soft overflow-x-auto">
         {appointments.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-            <Calendar className="w-8 h-8 text-gray-300 mb-3" />
+            <Calendar className="w-8 h-8 text-black/25 mb-3" />
             <p className="text-sm font-medium text-black">No appointments yet</p>
-            <p className="text-sm text-gray-500 mt-1">Book one to get started.</p>
+            <p className="text-sm text-black/50 mt-1">Book one to get started.</p>
           </div>
         ) : (
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+          <table className="min-w-full divide-y divide-black/[0.06]">
+            <thead className="bg-black/[0.02]">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-medium text-black/50 uppercase tracking-wider">
                   Contact
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-medium text-black/50 uppercase tracking-wider">
                   Start
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-medium text-black/50 uppercase tracking-wider">
                   End
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-xs font-medium text-black/50 uppercase tracking-wider">
                   Status
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="bg-white divide-y divide-black/[0.06]">
               {appointments.map((a) => (
-                <tr key={a.id} className="hover:bg-gray-50">
+                <tr key={a.id} className="hover:bg-black/[0.03]">
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-black">
                     {a.contacts.first_name} {a.contacts.last_name}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-black/60">
                     {new Date(a.start_time).toLocaleString()}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-black/60">
                     {new Date(a.end_time).toLocaleString()}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -188,13 +188,13 @@ export default function AppointmentsBoard({
                       {canEdit && a.status === 'booked' && (
                         <>
                           <button
-                            className="px-2 py-1 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
+                            className="px-2 py-1 text-xs font-medium text-black border border-black/10 rounded-full hover:bg-black/[0.03]"
                             onClick={() => handleMarkStatus(a, 'completed')}
                           >
                             Complete
                           </button>
                           <button
-                            className="px-2 py-1 text-xs font-medium text-gray-500 border border-dashed border-gray-300 rounded-lg hover:bg-gray-50"
+                            className="px-2 py-1 text-xs font-medium text-black/50 border border-dashed border-black/10 rounded-lg hover:bg-black/[0.03]"
                             onClick={() => handleMarkStatus(a, 'no_show')}
                           >
                             No-Show
@@ -281,11 +281,11 @@ function NewAppointmentModal({
     <Modal title="New Appointment" onClose={onClose}>
       <div className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700">Contact</label>
+          <label className="block text-sm font-medium text-black/70">Contact</label>
           <select
             value={contactId}
             onChange={(e) => setContactId(e.target.value)}
-            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
+            className="mt-1 block w-full border border-black/10 rounded-[10px] p-2 text-sm"
           >
             {contacts.map((c) => (
               <option key={c.id} value={c.id}>
@@ -295,31 +295,31 @@ function NewAppointmentModal({
           </select>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">Start</label>
+          <label className="block text-sm font-medium text-black/70">Start</label>
           <input
             type="datetime-local"
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
+            className="mt-1 block w-full border border-black/10 rounded-[10px] p-2 text-sm"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">End</label>
+          <label className="block text-sm font-medium text-black/70">End</label>
           <input
             type="datetime-local"
             value={endTime}
             onChange={(e) => setEndTime(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
+            className="mt-1 block w-full border border-black/10 rounded-[10px] p-2 text-sm"
           />
         </div>
-        {errorMsg && <p className="text-sm text-gray-500">{errorMsg}</p>}
+        {errorMsg && <p className="text-sm text-black/50">{errorMsg}</p>}
         <div className="flex justify-end space-x-2 mt-4">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50"
+            className="px-4 py-2 bg-white text-black border border-black/10 text-sm font-medium rounded-full hover:bg-black/[0.03]"
           >
             Cancel
           </button>
@@ -327,7 +327,7 @@ function NewAppointmentModal({
             type="button"
             onClick={handleCreate}
             disabled={submitting || !contactId || !startTime || !endTime}
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-full hover:bg-black/85 disabled:opacity-50"
           >
             {submitting ? 'Saving...' : 'Save'}
           </button>

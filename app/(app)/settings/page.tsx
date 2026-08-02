@@ -26,9 +26,9 @@ export default async function SettingsPage({
   // Settings (and calendar connection) are for logged-in users only.
   if (!user) {
     return (
-      <div className="p-4 sm:p-8 max-w-3xl mx-auto">
-        <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">Settings</h1>
-        <p className="text-sm text-gray-500 mt-2">
+      <div className="mx-auto max-w-3xl px-6 sm:px-10 py-8">
+        <h1 className="text-[26px] font-bold text-black tracking-[-0.01em] leading-tight">Settings</h1>
+        <p className="text-sm text-black/50 mt-2">
           Please{' '}
           <Link href="/login" className="underline hover:text-black">
             log in
@@ -48,27 +48,27 @@ export default async function SettingsPage({
     .maybeSingle();
 
   return (
-    <div className="p-4 sm:p-8 max-w-3xl mx-auto">
+    <div className="mx-auto max-w-3xl px-6 sm:px-10 py-8">
       <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">Settings</h1>
-        <p className="text-sm text-gray-500 mt-1">Connect external services to your account.</p>
+        <h1 className="text-[26px] font-bold text-black tracking-[-0.01em] leading-tight">Settings</h1>
+        <p className="text-sm text-black/50 mt-1">Connect external services to your account.</p>
       </div>
 
       {/* Flash messages from the OAuth redirect. */}
       {google === 'connected' && (
-        <div className="mb-4 text-sm text-black bg-gray-100 rounded-lg px-4 py-3">
+        <div className="mb-4 text-sm text-black bg-black/[0.04] rounded-lg px-4 py-3">
           Google Calendar connected.
         </div>
       )}
       {google === 'error' && (
-        <div className="mb-4 text-sm text-gray-600 bg-gray-100 rounded-lg px-4 py-3">
+        <div className="mb-4 text-sm text-black/60 bg-black/[0.04] rounded-lg px-4 py-3">
           Something went wrong connecting Google Calendar. Please try again.
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow-soft p-5 sm:p-6">
+      <div className="bg-white rounded-[14px] shadow-soft p-5 sm:p-6">
         <h2 className="text-sm font-medium text-black">Google Calendar</h2>
-        <p className="text-sm text-gray-500 mt-1 mb-4">
+        <p className="text-sm text-black/50 mt-1 mb-4">
           Connect your Google Calendar to see your upcoming events alongside CRM appointments.
           Read-only &mdash; nothing is written back to your calendar.
         </p>

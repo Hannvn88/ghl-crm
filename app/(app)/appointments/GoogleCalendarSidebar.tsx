@@ -52,17 +52,17 @@ export default function GoogleCalendarSidebar() {
   if (authLoading || !userId) return null;
 
   return (
-    <aside className="bg-white rounded-lg shadow-soft p-5">
+    <aside className="bg-white rounded-[14px] shadow-soft p-5">
       <div className="flex items-center gap-2 mb-4">
-        <Calendar className="w-4 h-4 text-gray-500" />
+        <Calendar className="w-4 h-4 text-black/50" />
         <h2 className="text-sm font-medium text-black">From your Google Calendar</h2>
       </div>
 
       {loading ? (
-        <p className="text-sm text-gray-400">Loading...</p>
+        <p className="text-sm text-black/40">Loading...</p>
       ) : !connected ? (
         // Not connected -> gentle nudge to the settings page.
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-black/50">
           Not connected.{' '}
           <Link href="/settings" className="underline hover:text-black">
             Connect in Settings
@@ -70,13 +70,13 @@ export default function GoogleCalendarSidebar() {
           to see your next 7 days here.
         </p>
       ) : events.length === 0 ? (
-        <p className="text-sm text-gray-400">No events in the next 7 days.</p>
+        <p className="text-sm text-black/40">No events in the next 7 days.</p>
       ) : (
         <ul className="space-y-3">
           {events.map((e) => (
             <li key={e.id} className="text-sm">
               <div className="text-black font-medium truncate">{e.summary}</div>
-              <div className="text-gray-500 text-xs">
+              <div className="text-black/50 text-xs">
                 {e.isAllDay
                   ? new Date(e.start).toLocaleDateString(undefined, {
                       weekday: 'short',

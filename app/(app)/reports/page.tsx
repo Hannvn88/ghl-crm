@@ -102,10 +102,10 @@ export default async function ReportsPage() {
     totalContacts > 0 ? Math.round((convertedContactIds.size / totalContacts) * 100) : 0;
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
+    <div className="mx-auto max-w-[1160px] px-6 sm:px-10 py-8">
       <div className="mb-8">
-        <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">Reports</h1>
-        <p className="text-sm text-gray-500 mt-1">
+        <h1 className="text-[26px] font-bold text-black tracking-[-0.01em] leading-tight">Reports</h1>
+        <p className="text-sm text-black/50 mt-1">
           Lead flow, pipeline distribution, messaging, and conversion at a glance.
         </p>
       </div>

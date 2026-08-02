@@ -266,19 +266,19 @@ export const ClientPage = () => {
   const columnCount = canEdit ? 7 : 6;
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl mx-auto">
+    <div className="mx-auto max-w-[1160px] px-6 sm:px-10 py-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
+          <h1 className="text-[26px] font-bold text-black tracking-[-0.01em] leading-tight">
             Contacts
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-black/50 mt-1.5">
             Everyone in your CRM, and where each one stands.
           </p>
         </div>
         {canEdit && (
           <button
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 self-start sm:self-auto"
+            className="px-4 py-2 bg-black text-white text-[13px] font-medium rounded-full hover:bg-black/85 self-start sm:self-auto"
             onClick={() => setShowForm(true)}
           >
             New Contact
@@ -287,21 +287,21 @@ export const ClientPage = () => {
       </div>
 
       {/* Filter bar: real-time text search + tag + stage dropdowns. */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-4">
+      <div className="flex flex-col sm:flex-row gap-2.5 mb-4">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-black/30" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search name, email, or phone..."
-            className="w-full border border-gray-300 rounded-lg pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent"
+            className="w-full bg-white border border-black/10 rounded-[10px] pl-9 pr-3 py-2 text-sm placeholder:text-black/35 focus:outline-none focus:ring-2 focus:ring-black/80 focus:border-transparent"
           />
         </div>
         <select
           value={tagFilter}
           onChange={(e) => setTagFilter(e.target.value)}
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
+          className="bg-white border border-black/10 rounded-[10px] px-3 py-2 text-sm text-black/70"
         >
           <option value="">All tags</option>
           {tags.map((t) => (
@@ -313,7 +313,7 @@ export const ClientPage = () => {
         <select
           value={stageFilter}
           onChange={(e) => setStageFilter(e.target.value)}
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm"
+          className="bg-white border border-black/10 rounded-[10px] px-3 py-2 text-sm text-black/70"
         >
           <option value="">All stages</option>
           {stages.map((s) => (
@@ -326,7 +326,7 @@ export const ClientPage = () => {
 
       {/* Bulk action bar: only for editors, only when something's selected. */}
       {canEdit && selectedIds.size > 0 && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 p-3 rounded-[12px] shadow-soft">
           <span className="text-sm font-medium text-black">
             {selectedIds.size} selected
           </span>
@@ -334,7 +334,7 @@ export const ClientPage = () => {
             <select
               value={bulkTagId}
               onChange={(e) => setBulkTagId(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm"
+              className="bg-white border border-black/10 rounded-[10px] px-3 py-1.5 text-sm text-black/70"
             >
               <option value="">Choose a tag...</option>
               {tags.map((t) => (
@@ -346,14 +346,14 @@ export const ClientPage = () => {
             <button
               onClick={applyBulkTag}
               disabled={applying || bulkTagId === ''}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-black text-white rounded-lg hover:bg-gray-800 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium bg-black text-white rounded-full hover:bg-black/85 disabled:opacity-50"
             >
               <TagIcon className="w-3.5 h-3.5" />
               {applying ? 'Applying...' : 'Apply tag'}
             </button>
             <button
               onClick={() => setSelectedIds(new Set())}
-              className="px-3 py-1.5 text-sm font-medium text-black border border-gray-300 rounded-lg hover:bg-white"
+              className="px-3 py-1.5 text-[13px] font-medium text-black/70 border border-black/10 rounded-full hover:bg-black/[0.03]"
             >
               Clear
             </button>
@@ -361,12 +361,12 @@ export const ClientPage = () => {
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow-soft overflow-x-auto">
+      <div className="rounded-[14px] shadow-soft overflow-x-auto">
         {contacts.length === 0 ? (
           <EmptyState />
         ) : (
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+          <table className="min-w-full divide-y divide-black/[0.06]">
+            <thead className="bg-black/[0.02]">
               <tr>
                 {canEdit && (
                   <th className="px-4 py-3 w-10">
@@ -380,39 +380,39 @@ export const ClientPage = () => {
                     />
                   </th>
                 )}
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-[11px] font-semibold text-black/45 uppercase tracking-[0.06em]">
                   Name
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-[11px] font-semibold text-black/45 uppercase tracking-[0.06em]">
                   Email
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-[11px] font-semibold text-black/45 uppercase tracking-[0.06em]">
                   Phone
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-[11px] font-semibold text-black/45 uppercase tracking-[0.06em]">
                   Tags
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-[11px] font-semibold text-black/45 uppercase tracking-[0.06em]">
                   Date Added
                 </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                <th className="px-6 py-3 text-left text-[11px] font-semibold text-black/45 uppercase tracking-[0.06em]">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
+            <tbody className="divide-y divide-black/[0.06]">
               {filtered.length === 0 ? (
                 <tr>
                   <td
                     colSpan={columnCount}
-                    className="px-6 py-10 text-center text-sm text-gray-400"
+                    className="px-6 py-10 text-center text-[13px] text-black/35"
                   >
                     No contacts match your search.
                   </td>
                 </tr>
               ) : (
                 filtered.map((c) => (
-                  <tr key={c.id} className="hover:bg-gray-50">
+                  <tr key={c.id} className="hover:bg-black/[0.02]">
                     {canEdit && (
                       <td className="px-4 py-4 w-10">
                         <input
@@ -424,34 +424,34 @@ export const ClientPage = () => {
                         />
                       </td>
                     )}
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-black">
+                    <td className="px-6 py-4 whitespace-nowrap text-[13px] font-semibold text-black">
                       {/* Name links to the contact's detail view / timeline. */}
                       <Link href={`/contacts/${c.id}`} className="hover:underline">
                         {c.first_name} {c.last_name}
                       </Link>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.email}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">{c.phone}</td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                    <td className="px-6 py-4 whitespace-nowrap text-[13px] text-black/60">{c.email}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-[13px] text-black/60">{c.phone}</td>
+                    <td className="px-6 py-4 text-[13px] text-black/60">
                       <div className="flex flex-wrap gap-1">
                         {c.tagIds.map((id) => (
                           <span
                             key={id}
-                            className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full border border-gray-300 text-gray-700"
+                            className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-full border border-black/10 text-black/60"
                           >
                             {tagNameById.get(id) ?? '…'}
                           </span>
                         ))}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
+                    <td className="px-6 py-4 whitespace-nowrap text-[13px] text-black/60">
                       {new Date(c.created_at).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         {canEdit && (
                           <button
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-black/70 border border-black/10 rounded-full hover:bg-black/[0.03] disabled:opacity-40 disabled:cursor-not-allowed"
                             disabled={workflows.length === 0}
                             title={workflows.length === 0 ? 'No active workflows to run' : undefined}
                             onClick={() => setRunWorkflowContact(c)}
@@ -461,7 +461,7 @@ export const ClientPage = () => {
                           </button>
                         )}
                         <button
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-black/70 border border-black/10 rounded-full hover:bg-black/[0.03]"
                           onClick={() => setMessagesContact(c)}
                         >
                           <MessageSquare className="w-3.5 h-3.5" />
@@ -495,9 +495,9 @@ export const ClientPage = () => {
 function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
-      <Users className="w-8 h-8 text-gray-300 mb-3" />
+      <Users className="w-8 h-8 text-black/20 mb-3" />
       <p className="text-sm font-medium text-black">No contacts yet</p>
-      <p className="text-sm text-gray-500 mt-1">
+      <p className="text-sm text-black/50 mt-1">
         Add your first contact, or wait for one to come in through the intake form.
       </p>
     </div>
@@ -538,11 +538,11 @@ function RunWorkflowModal({
     <Modal title={`Run Workflow on ${contact.first_name} ${contact.last_name}`} onClose={onClose}>
       <div className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700">Workflow</label>
+          <label className="block text-[13px] font-medium text-black/70 mb-0.5">Workflow</label>
           <select
             value={selectedId}
             onChange={(e) => setSelectedId(e.target.value)}
-            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
+            className="mt-1 block w-full bg-white border border-black/10 rounded-[10px] p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/80 focus:border-transparent"
           >
             {workflows.map((w) => (
               <option key={w.id} value={w.id}>
@@ -560,13 +560,13 @@ function RunWorkflowModal({
           </p>
         )}
         {result === 'failed' && (
-          <p className="text-sm text-gray-500">Workflow failed. Check the console for details.</p>
+          <p className="text-sm text-black/50">Workflow failed. Check the console for details.</p>
         )}
         <div className="flex justify-end space-x-2 mt-4">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50"
+            className="px-4 py-2 bg-white text-black border border-black/10 text-[13px] font-medium rounded-full hover:bg-black/[0.03]"
           >
             Close
           </button>
@@ -574,7 +574,7 @@ function RunWorkflowModal({
             type="button"
             onClick={handleRun}
             disabled={running || !selectedId}
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 bg-black text-white text-[13px] font-medium rounded-full hover:bg-black/85 disabled:opacity-50"
           >
             {running ? 'Running...' : 'Run'}
           </button>
@@ -615,12 +615,12 @@ function MessagesModal({ contact, onClose }: { contact: Contact; onClose: () => 
   return (
     <Modal title={`Messages with ${contact.first_name} ${contact.last_name}`} onClose={onClose}>
       {loading ? (
-        <p className="text-sm text-gray-400 text-center py-8">Loading...</p>
+        <p className="text-sm text-black/40 text-center py-8">Loading...</p>
       ) : messages.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <MessageSquare className="w-8 h-8 text-gray-300 mb-3" />
+          <MessageSquare className="w-8 h-8 text-black/20 mb-3" />
           <p className="text-sm font-medium text-black">No messages yet</p>
-          <p className="text-sm text-gray-500 mt-1">
+          <p className="text-sm text-black/50 mt-1">
             Messages sent by a workflow&apos;s &quot;Send Message&quot; action will show up here.
           </p>
         </div>
@@ -632,12 +632,12 @@ function MessagesModal({ contact, onClose }: { contact: Contact; onClose: () => 
                 className={
                   m.channel === 'sms'
                     ? 'max-w-[80%] bg-black text-white rounded-2xl rounded-br-sm px-4 py-2.5'
-                    : 'max-w-[85%] bg-white border border-gray-200 rounded-lg px-4 py-3'
+                    : 'max-w-[85%] bg-white border border-black/10 rounded-[10px] px-4 py-3'
                 }
               >
                 <div
                   className={`flex items-center gap-1.5 text-[11px] mb-1 ${
-                    m.channel === 'sms' ? 'text-gray-300' : 'text-gray-400'
+                    m.channel === 'sms' ? 'text-black/20' : 'text-black/40'
                   }`}
                 >
                   {m.channel === 'sms' ? (
@@ -693,57 +693,57 @@ function AddContactForm({ onClose }: { onClose: () => void }) {
     <Modal title="Add New Contact" onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="block text-sm font-medium text-gray-700">First Name</label>
+          <label className="block text-[13px] font-medium text-black/70 mb-0.5">First Name</label>
           <input
             type="text"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
+            className="mt-1 block w-full bg-white border border-black/10 rounded-[10px] p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/80 focus:border-transparent"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">Last Name</label>
+          <label className="block text-[13px] font-medium text-black/70 mb-0.5">Last Name</label>
           <input
             type="text"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
+            className="mt-1 block w-full bg-white border border-black/10 rounded-[10px] p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/80 focus:border-transparent"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">Email</label>
+          <label className="block text-[13px] font-medium text-black/70 mb-0.5">Email</label>
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
+            className="mt-1 block w-full bg-white border border-black/10 rounded-[10px] p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/80 focus:border-transparent"
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700">Phone</label>
+          <label className="block text-[13px] font-medium text-black/70 mb-0.5">Phone</label>
           <input
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            className="mt-1 block w-full border border-gray-300 rounded-lg p-2 text-sm"
+            className="mt-1 block w-full bg-white border border-black/10 rounded-[10px] p-2 text-sm focus:outline-none focus:ring-2 focus:ring-black/80 focus:border-transparent"
           />
         </div>
-        {errorMsg && <p className="text-sm text-gray-500">{errorMsg}</p>}
+        {errorMsg && <p className="text-sm text-black/50">{errorMsg}</p>}
         <div className="flex justify-end space-x-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50"
+            className="px-4 py-2 bg-white text-black border border-black/10 text-[13px] font-medium rounded-full hover:bg-black/[0.03]"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
+            className="px-4 py-2 bg-black text-white text-[13px] font-medium rounded-full hover:bg-black/85 disabled:opacity-50"
           >
             {submitting ? 'Saving...' : 'Save'}
           </button>

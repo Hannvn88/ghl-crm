@@ -28,13 +28,13 @@ export default function GoogleConnection({
   if (connected) {
     return (
       <div className="flex items-center justify-between gap-4">
-        <div className="text-sm text-gray-600">
+        <div className="text-sm text-black/60">
           Connected{email ? ` as ${email}` : ''}.
         </div>
         <button
           onClick={disconnect}
           disabled={working}
-          className="px-4 py-2 bg-white text-black border border-gray-300 text-sm font-medium rounded-lg hover:bg-gray-50 disabled:opacity-50"
+          className="px-4 py-2 bg-white text-black border border-black/10 text-sm font-medium rounded-full hover:bg-black/[0.03] disabled:opacity-50"
         >
           {working ? 'Disconnecting...' : 'Disconnect'}
         </button>
@@ -45,7 +45,7 @@ export default function GoogleConnection({
   return (
     <a
       href="/api/google/connect"
-      className="inline-block px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800"
+      className="inline-block px-4 py-2 bg-black text-white text-sm font-medium rounded-full hover:bg-black/85"
     >
       Connect Google Calendar
     </a>

@@ -123,26 +123,26 @@ export default async function ContactDetailPage({
   );
 
   return (
-    <div className="p-4 sm:p-8 max-w-3xl mx-auto">
+    <div className="mx-auto max-w-3xl px-6 sm:px-10 py-8">
       <Link
         href="/contacts"
-        className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-black mb-6"
+        className="inline-flex items-center gap-1.5 text-sm text-black/50 hover:text-black mb-6"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Contacts
       </Link>
 
       {/* Contact header card */}
-      <div className="bg-white rounded-lg shadow-soft p-6 mb-6">
+      <div className="bg-white rounded-[14px] shadow-soft p-6 mb-6">
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">
+            <h1 className="text-[26px] font-bold text-black tracking-[-0.01em] leading-tight">
               {c.first_name} {c.last_name}
             </h1>
-            <div className="mt-3 flex flex-col sm:flex-row sm:gap-6 gap-1 text-sm text-gray-600">
+            <div className="mt-3 flex flex-col sm:flex-row sm:gap-6 gap-1 text-sm text-black/60">
               {c.email && <span>{c.email}</span>}
               {c.phone && <span>{c.phone}</span>}
-              <span className="text-gray-400">
+              <span className="text-black/40">
                 Added {new Date(c.created_at).toLocaleDateString()}
               </span>
             </div>

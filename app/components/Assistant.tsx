@@ -69,7 +69,7 @@ export default function Assistant() {
         <button
           onClick={() => setOpen(true)}
           aria-label="Open AI assistant"
-          className="fixed bottom-5 right-5 z-[60] w-12 h-12 rounded-full bg-black text-white flex items-center justify-center shadow-lg hover:bg-gray-800 transition-colors"
+          className="fixed bottom-5 right-5 z-[60] w-12 h-12 rounded-full bg-black text-white flex items-center justify-center shadow-lg hover:bg-black/85 transition-colors"
         >
           <Sparkles className="w-5 h-5" />
         </button>
@@ -77,9 +77,9 @@ export default function Assistant() {
 
       {/* Expanded chat panel */}
       {open && (
-        <div className="fixed bottom-5 right-5 z-[60] w-[calc(100vw-2.5rem)] sm:w-96 h-[32rem] max-h-[calc(100vh-2.5rem)] bg-white rounded-lg shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+        <div className="fixed bottom-5 right-5 z-[60] w-[calc(100vw-2.5rem)] sm:w-96 h-[32rem] max-h-[calc(100vh-2.5rem)] bg-white rounded-[16px] shadow-2xl border border-black/[0.06] flex flex-col overflow-hidden">
           {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-black/[0.06]">
             <div className="flex items-center gap-2">
               <div className="w-7 h-7 rounded-full bg-black text-white flex items-center justify-center">
                 <Bot className="w-4 h-4" />
@@ -89,7 +89,7 @@ export default function Assistant() {
             <button
               onClick={() => setOpen(false)}
               aria-label="Close assistant"
-              className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 hover:text-black"
+              className="p-1.5 rounded-lg text-black/50 hover:bg-black/[0.04] hover:text-black"
             >
               <X className="w-5 h-5" />
             </button>
@@ -98,7 +98,7 @@ export default function Assistant() {
           {/* Messages */}
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3">
             {messages.length === 0 && (
-              <div className="text-sm text-gray-400 text-center mt-8 px-4">
+              <div className="text-sm text-black/40 text-center mt-8 px-4">
                 Ask me to create a contact, book an appointment, add a tag, move a deal, or set up a
                 workflow.
               </div>
@@ -108,8 +108,8 @@ export default function Assistant() {
                 <div
                   className={
                     m.role === 'user'
-                      ? 'max-w-[85%] bg-black text-white rounded-lg rounded-br-sm px-3 py-2 text-sm whitespace-pre-wrap'
-                      : 'max-w-[85%] bg-gray-100 text-black rounded-lg rounded-bl-sm px-3 py-2 text-sm whitespace-pre-wrap'
+                      ? 'max-w-[85%] bg-black text-white rounded-full rounded-br-sm px-3 py-2 text-sm whitespace-pre-wrap'
+                      : 'max-w-[85%] bg-black/[0.04] text-black rounded-lg rounded-bl-sm px-3 py-2 text-sm whitespace-pre-wrap'
                   }
                 >
                   {m.content}
@@ -118,15 +118,15 @@ export default function Assistant() {
             ))}
             {sending && (
               <div className="flex justify-start">
-                <div className="bg-gray-100 rounded-lg px-3 py-2">
-                  <Loader2 className="w-4 h-4 text-gray-400 animate-spin" />
+                <div className="bg-black/[0.04] rounded-lg px-3 py-2">
+                  <Loader2 className="w-4 h-4 text-black/40 animate-spin" />
                 </div>
               </div>
             )}
           </div>
 
           {/* Composer */}
-          <div className="border-t border-gray-200 p-3 flex items-end gap-2">
+          <div className="border-t border-black/[0.06] p-3 flex items-end gap-2">
             <textarea
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -139,13 +139,13 @@ export default function Assistant() {
               }}
               rows={1}
               placeholder="Message the assistant..."
-              className="flex-1 resize-none border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent max-h-24"
+              className="flex-1 resize-none border border-black/10 rounded-[10px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent max-h-24"
             />
             <button
               onClick={send}
               disabled={sending || input.trim() === ''}
               aria-label="Send"
-              className="w-9 h-9 shrink-0 rounded-lg bg-black text-white flex items-center justify-center hover:bg-gray-800 disabled:opacity-40 transition-colors"
+              className="w-9 h-9 shrink-0 rounded-lg bg-black text-white flex items-center justify-center hover:bg-black/85 disabled:opacity-40 transition-colors"
             >
               <Send className="w-4 h-4" />
             </button>

@@ -48,8 +48,8 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
     // sensible"stacked card" reflow anyway.
     <div className="p-4 sm:p-8">
       <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-bold text-black tracking-tight">Pipeline</h1>
-        <p className="text-sm text-gray-500 mt-1">Track deals as they move through each stage.</p>
+        <h1 className="text-[26px] font-bold text-black tracking-[-0.01em] leading-tight">Pipeline</h1>
+        <p className="text-sm text-black/50 mt-1">Track deals as they move through each stage.</p>
       </div>
       <div className="flex gap-4 overflow-x-auto pb-2">
         {stages.map((stage) => {
@@ -57,14 +57,14 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
           return (
             <div
               key={stage.id}
-              className="bg-gray-50 rounded-lg border border-gray-200 p-3 w-64 shrink-0"
+              className="bg-black/[0.02] rounded-[14px] border border-black/[0.06] p-3 w-64 shrink-0"
             >
-              <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3 px-1">
-                {stage.name} <span className="text-gray-400">({stageDeals.length})</span>
+              <h2 className="text-xs font-semibold text-black/50 uppercase tracking-wider mb-3 px-1">
+                {stage.name} <span className="text-black/40">({stageDeals.length})</span>
               </h2>
               <div className="space-y-2">
                 {stageDeals.length === 0 ? (
-                  <p className="text-xs text-gray-400 px-1 py-4 text-center">No deals</p>
+                  <p className="text-xs text-black/40 px-1 py-4 text-center">No deals</p>
                 ) : (
                   stageDeals.map((deal) => (
                     <div
@@ -72,7 +72,7 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
                       // Interactive deal cards get the shared hover-lift
                       // (subtle shadow + 1px rise) instead of the old
                       // hard-border-on-hover, matching the soft-shadow system.
-                      className={`bg-white rounded-lg shadow-soft p-3 ${
+                      className={`bg-white rounded-[14px] shadow-soft p-3 ${
                         canEdit ? 'cursor-pointer hover-lift' : ''
                       }`}
                       // Only editors can select a card to reveal move controls.
@@ -81,7 +81,7 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
                       <div className="text-sm font-medium text-black">
                         {deal.contacts.first_name} {deal.contacts.last_name}
                       </div>
-                      <div className="text-sm text-gray-500">${deal.value.toLocaleString()}</div>
+                      <div className="text-sm text-black/50">${deal.value.toLocaleString()}</div>
                       {canEdit && selectedDealId === deal.id && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {stages
@@ -89,7 +89,7 @@ export default function PipelineBoard({ stages, deals }: PipelineBoardProps) {
                             .map((s) => (
                               <button
                                 key={s.id}
-                                className="px-2 py-1 text-xs font-medium text-black border border-gray-300 rounded-lg hover:bg-gray-50"
+                                className="px-2 py-1 text-xs font-medium text-black border border-black/10 rounded-full hover:bg-black/[0.03]"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   moveDeal(deal.id, s.id);

@@ -27,7 +27,7 @@ export default function AuthStatus() {
       <Link
         href="/login"
         aria-label="Log in"
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3 text-xs font-medium text-black bg-white border border-gray-300 rounded-lg hover:bg-gray-50 shadow-sm"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3 text-xs font-medium text-black bg-white border border-black/10 rounded-full hover:bg-black/[0.03] shadow-sm"
       >
         <LogIn className="w-3.5 h-3.5" />
         <span className="hidden md:inline">Log in</span>
@@ -44,11 +44,11 @@ export default function AuthStatus() {
   return (
     <div className="flex items-center gap-2">
       {/* Role label only on desktop, where there's room. */}
-      <span className="text-xs text-gray-500 capitalize hidden md:inline">{role}</span>
+      <span className="text-xs text-black/50 capitalize hidden md:inline">{role}</span>
       <button
         onClick={handleLogout}
         aria-label="Log out"
-        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3 text-xs font-medium text-black bg-white border border-gray-300 rounded-lg hover:bg-gray-50 shadow-sm"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 md:px-3 text-xs font-medium text-black bg-white border border-black/10 rounded-full hover:bg-black/[0.03] shadow-sm"
       >
         <LogOut className="w-3.5 h-3.5" />
         <span className="hidden md:inline">Log out</span>
