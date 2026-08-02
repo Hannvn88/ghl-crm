@@ -19,10 +19,9 @@
 // the server/client boundary. See the bottom of tubelight-navbar.tsx for
 // why that boundary matters (lucide icon components can't be passed as
 // props from a Server Component into a Client Component).
-import CrmNavbar from '@/app/components/ui/tubelight-navbar';
+import TopNav from '@/app/components/ui/top-nav';
 import PageTransition from '@/app/components/PageTransition';
 import { AuthProvider } from '@/app/components/AuthProvider';
-import AuthStatus from '@/app/components/AuthStatus';
 import Assistant from '@/app/components/Assistant';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -33,23 +32,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     // children are passed through as a prop, still rendered on the server).
     <AuthProvider>
       <div className="min-h-full">
-        <CrmNavbar />
-        {/* Login/logout control.
-            Mobile (< md): the centered nav pill is ~330px wide at phone
-            widths (375-428px), leaving no room for a button beside it on
-            the same row. So we STACK -- the auth control drops to `top-16`,
-            just below the pill (which ends ~56px), on the right. Its own
-            bottom sits ~94px, which the `pt-28` on <main> clears.
-            Desktop (>= md): back to the classic top-4 top-right corner,
-            where the wide viewport leaves plenty of room beside the pill. */}
-        <div className="fixed top-16 right-4 z-50 md:top-4">
-          <AuthStatus />
-        </div>
-        {/* Top padding clears the fixed nav (and, on mobile, the stacked
-            auth control below it): pt-28 (~112px) on phones where auth sits
-            at ~64-94px; pt-24 (~96px) on md+ where auth returns to the top
-            corner and only the pill needs clearing. */}
-        <main className="pt-28 md:pt-24">
+        {/* Sticky top bar: wordmark + primary nav + auth control. It also
+            composes AuthStatus on its right side, so there's no separately
+            positioned login/logout control anymore. */}
+        <TopNav />
+        <main>
           <PageTransition>{children}</PageTransition>
         </main>
         {/* Floating AI assistant -- renders only for logged-in users

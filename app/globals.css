@@ -1,15 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Off-white canvas + pure-black text, matching the reference design. */
+  --background: #fafafa;
+  --foreground: #000000;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* --font-sans is provided by next/font (Inter) in app/layout.tsx. */
+  --font-sans: var(--font-sans);
 }
 
 /* No dark-mode override here on purpose: this app is a strictly
@@ -21,23 +22,30 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  /* One body font for the whole app: the loaded Geist Sans. This was
-     previously hardcoded to Arial, which silently overrode the nicer
-     variable font Next.js loads -- switching to Geist is the single
-     biggest step-up in the polish pass. Headings and body all use this
-     one family; hierarchy comes from weight/size, not a second font. */
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  /* One body font for the whole app: Inter, loaded via next/font in
+     app/layout.tsx and exposed as --font-sans. Headings and body all use
+     this one family; hierarchy comes from weight/size, not a second font. */
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* --- Premium surface treatment -------------------------------------------
-   Soft, layered box-shadow used on elevated cards/modals INSTEAD of a hard
-   1px border. Two stacked shadows -- a tight contact shadow plus a wide,
-   very soft one -- read as depth without a visible outline, which is what
-   makes a surface feel calmer and more expensive than a bordered card. */
+/* --- Card surface --------------------------------------------------------
+   The reference design uses flat white cards on the off-white canvas -- no
+   drop shadow, just a hairline edge for definition. `.shadow-soft` is kept
+   as the app's card class name (used across pages) but now renders this
+   flatter, calmer surface instead of a layered shadow. */
 .shadow-soft {
-  box-shadow:
-    0 1px 2px rgba(17, 17, 17, 0.04),
-    0 8px 24px -12px rgba(17, 17, 17, 0.12);
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+/* Hide the horizontal scrollbar on the top-nav link row (it scrolls on
+   narrow screens) while keeping it scrollable. */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Opt-in hover treatment for INTERACTIVE cards (e.g. pipeline deal cards):
